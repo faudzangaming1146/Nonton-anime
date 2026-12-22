@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nonton Anime</title>
+<style>
+:root{--bg:#171231;--panel:#231c47;--line:#3a3168;--text:#f4f1ff;--mute:#aaa1d4;--pink:#ff6fae;--cyan:#6fe3ff}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif;padding:16px}
+.wrap{max-width:1150px;margin:auto}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:28px;font-weight:900;letter-spacing:-.02em}
+button,input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 14px}
+button{cursor:pointer}
+button:hover{border-color:var(--pink)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+#player{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;border:2px solid var(--pink);box-shadow:8px 8px 0 var(--line)}
+#judul{font-size:20px;margin:18px 0 10px;overflow-wrap:anywhere}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap}
+aside{background:var(--panel);border-radius:12px;padding:12px}
+#cari{width:100%;background:var(--bg);margin-bottom:8px}
+#daftar{list-style:none;padding:0;max-height:65vh;overflow:auto}
+#daftar button{width:100%;text-align:left;border-color:transparent;margin-bottom:4px;overflow-wrap:anywhere}
+#daftar button.aktif{background:var(--line);border-left:4px solid var(--pink)}
+summary{cursor:pointer;font-weight:800;padding:8px 4px;text-transform:capitalize}
+#daftar h3{font-size:13px;color:var(--cyan);margin:8px 4px}
+small{display:block;color:var(--mute)}
+.baru{color:var(--cyan);font-weight:700}
+#status{color:var(--mute);font-size:13px}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Nonton Anime</h1><div id="status" aria-live="polite">Memuat daftar video…</div></div>
+  <button onclick="location.hash=''">Menu utama</button>
+  <button id="refresh">Segarkan daftar</button>
+</header>
+<main>
+  <section>
+    <iframe id="player" title="Pemutar video" allow="autoplay; fullscreen" allowfullscreen></iframe>
+    <h2 id="judul">Pilih video untuk diputar</h2>
+    <div class="ctrl">
+      <button id="prev">Sebelumnya</button>
+      <button id="next">Berikutnya</button>
+    </div>
+  </section>
+  <aside>
+    <input id="cari" type="search" placeholder="Cari judul" aria-label="Cari judul">
+    <ul id="daftar"></ul>
+  </aside>
+</main>
+</div>
+<script>
+const API_KEY=''; // TEMPEL API KEY GOOGLE DI SINI
+const FOLDER_VIDEO='1ahgqKtKcNPL8VVhSSg2sjQcLnm9RLOWN';
+const FOLDER_LAGU='15i9ue6gA4qCBTpE8BGllyQ6yj_HaEEWE';
+
+async function isiFolder(id,jenis){
+  if(!API_KEY) throw new Error('API key belum diisi di index.html.');
+  let hasil=[], token='';
+  do{
+    const q=new URLSearchParams({key:API_KEY,q:`'${id}' in parents and trashed=false`,fields:'nextPageToken,files(id,name,size,mimeType)',pageSize:1000,pageToken:token});
+    const r=await fetch('https://www.googleapis.com/drive/v3/files?'+q,{cache:'no-cache'});
+    if(!r.ok) throw new Error(`Google Drive menolak (kode ${r.status}). Cek API key dan akses folder.`);
+    const d=await r.json();
+    hasil=hasil.concat(d.files); token=d.nextPageToken||'';
+  }while(token);
+  return hasil.filter(f=>f.mimeType.startsWith(jenis));
+}
+
+const JEDA=90000; // GitHub membatasi 60 permintaan per jam tanpa login
+const $=id=>document.getElementById(id);
+const player=$('player');
+const buka=new Map();
+let videos=[], aktif=null, lama=null, baru=new Set(), sibuk=false, terakhir=0;
+
+const nama=f=>f.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ');
+
+function baca(file){
+  let t=file.replace(/\.[^.]+$/,'').replace(/\[[^\]]*\]|\([^)]*\)|\b\d{3,4}p\b/gi,' ').replace(/[_.\-]+/g,' ');
+  let season=1, batas=t.length;
+  const sm=t.match(/\b(?:season\s*|s)(\d{1,2})(?=e\d|\b)/i);
+  if(sm){season=+sm[1];batas=sm.index;t=t.slice(0,sm.index)+' '.repeat(sm[0].length)+t.slice(sm.index+sm[0].length)}
+  const em=t.match(/\b(?:episode|eps|ep|e)\s*(\d+)/i)||t.match(/(\d+)(?!.*\d)/);
+  const eps=em?+em[1]:0;
+  if(em) batas=Math.min(batas,em.index);
+  const judul=(t.slice(0,batas).trim()||t.trim()).replace(/\s+/g,' ');
+  return {judul,kunci:judul.toLowerCase(),season,eps};
+}
+
+async function muat(){
+  if(sibuk) return;
+  sibuk=true; terakhir=Date.now();
+  try{
+    videos=(await isiFolder(FOLDER_VIDEO,'video/'))
+      .map(f=>({...f,...baca(f.name)}))
+      .sort((a,b)=>a.kunci.localeCompare(b.kunci,'id',{numeric:true})||a.season-b.season||a.eps-b.eps||a.name.localeCompare(b.name));
+    if(lama) videos.forEach(v=>{if(!lama.has(v.name)) baru.add(v.name)});
+    lama=new Set(videos.map(v=>v.name));
+    tampil();
+    $('status').textContent=`${videos.length} video, diperbarui ${new Date().toLocaleTimeString('id-ID')}`;
+    if(!aktif&&videos.length) putar(videos[0],false);
+  }catch(e){
+    $('status').textContent=e.message;
+  }finally{sibuk=false}
+}
+
+function tampil(){
+  const q=$('cari').value.toLowerCase(), ul=$('daftar');
+  ul.textContent='';
+  const hasil=videos.filter(v=>v.name.toLowerCase().includes(q)||v.kunci.includes(q));
+  if(!hasil.length){
+    ul.textContent=videos.length?'Judul tidak ditemukan.':'Belum ada video. Upload video ke folder video di Drive.';
+    return;
+  }
+  const grup=new Map();
+  hasil.forEach(v=>{if(!grup.has(v.kunci))grup.set(v.kunci,[]);grup.get(v.kunci).push(v)});
+  const kini=videos.find(v=>v.name===aktif)?.kunci;
+  for(const [kunci,isi] of grup){
+    const li=document.createElement('li'), d=document.createElement('details'), sum=document.createElement('summary');
+    d.open=!!q||grup.size===1||(buka.get(kunci)??kunci===kini);
+    sum.textContent=`${isi[0].judul} (${isi.length} video)`;
+    sum.onclick=()=>buka.set(kunci,!d.open);
+    d.append(sum);
+    let season=0;
+    for(const v of isi){
+      if(v.season!==season){season=v.season;const h=document.createElement('h3');h.textContent='Season '+season;d.append(h)}
+      const b=document.createElement('button'), info=document.createElement('small');
+      b.textContent=v.eps?'Episode '+v.eps:nama(v.name);
+      b.className=v.name===aktif?'aktif':'';
+      info.textContent=(v.size/1048576).toFixed(1)+' MB';
+      if(baru.has(v.name)){info.textContent+=', baru';info.className='baru'}
+      b.append(info);
+      b.onclick=()=>putar(v,true);
+      d.append(b);
+    }
+    li.append(d); ul.append(li);
+  }
+}
+
+function putar(v,mulai){
+  aktif=v.name; baru.delete(v.name);
+  player.src=`https://drive.google.com/file/d/${v.id}/preview`;
+  $('judul').textContent=`${v.judul}, Season ${v.season}`+(v.eps?`, Episode ${v.eps}`:'');
+  tampil();
+}
+
+function geser(n){
+  const i=videos.findIndex(v=>v.name===aktif), tujuan=videos[i+n];
+  if(tujuan&&tujuan.kunci===videos[i]?.kunci) putar(tujuan,true);
+}
+
+// pindah hanya di dalam playlist yang sama
+$('prev').onclick=()=>geser(-1);
+$('next').onclick=()=>geser(1);
+$('cari').oninput=tampil;
+$('refresh').onclick=muat;
+setInterval(()=>{if(!document.hidden&&location.hash==='#anime') muat()},JEDA);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-terakhir>JEDA) muat()});
+muat();
+</script>
+<style>
+#intro{position:fixed;inset:0;z-index:10;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:22px;cursor:pointer;transition:opacity .6s,visibility .6s}
+#intro.selesai{opacity:0;visibility:hidden}
+.putar{width:84px;height:84px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--pink);border-right-color:var(--cyan);animation:muter .9s linear infinite}
+.bar{width:220px;height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--cyan));animation:isi 2.2s ease-in-out forwards}
+.fams{display:flex;font:italic 900 52px/1.2 "Trebuchet MS",system-ui,sans-serif;white-space:pre}
+.fams span{opacity:0;color:var(--text);text-shadow:0 0 8px var(--pink),0 0 22px var(--pink),3px 3px 0 var(--cyan);animation:muncul .5s cubic-bezier(.2,1.8,.4,1) forwards;animation-delay:calc(2s + var(--i)*.12s)}
+@keyframes muter{to{transform:rotate(360deg)}}
+@keyframes isi{from{width:0}to{width:100%}}
+@keyframes muncul{from{opacity:0;transform:translateY(30px) scale(2)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.putar,.bar i{animation:none}.fams span{animation:none;opacity:1}}
+</style>
+<div id="intro">
+  <div class="putar"></div>
+  <div class="bar"><i></i></div>
+  <div class="fams" role="img" aria-label="by fams"><span style="--i:0">b</span><span style="--i:1">y</span><span style="--i:2"> </span><span style="--i:3">f</span><span style="--i:4">a</span><span style="--i:5">m</span><span style="--i:6">s</span></div>
+</div>
+<script>
+const intro=document.getElementById('intro');
+const tutup=()=>{intro.classList.add('selesai');setTimeout(()=>intro.remove(),700)};
+intro.onclick=tutup;
+setTimeout(tutup,4200);
+</script>
+<style>
+.layar{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--bg);padding:20px}
+.layar[hidden]{display:none}
+#menu{display:grid;align-content:center;justify-items:center;gap:30px;text-align:center;background:radial-gradient(circle at 20% 20%,#4a2466,transparent 55%),radial-gradient(circle at 80% 80%,#17456b,transparent 55%),var(--bg)}
+#menu h2{font-size:clamp(28px,6vw,46px);line-height:1.2;font-weight:900}
+.pilihan{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;width:100%}
+.kartu{width:min(280px,100%);padding:32px 20px;border-radius:24px;border:2px solid var(--pink);box-shadow:8px 8px 0 var(--pink);font-size:22px;font-weight:800;transition:transform .2s}
+.kartu+.kartu{border-color:var(--cyan);box-shadow:8px 8px 0 var(--cyan)}
+.kartu:hover{transform:translate(-4px,-4px)}
+.kartu b{display:block;font-size:64px}
+.isi{max-width:600px;margin:auto;text-align:center}
+.piring{width:200px;height:200px;margin:24px auto;border-radius:50%;background:radial-gradient(circle,var(--pink) 0 18%,var(--cyan) 19% 22%,transparent 23%),repeating-radial-gradient(circle,#0b0818 0 3px,#2b2350 4px 6px);animation:muter 4s linear infinite paused}
+.main .piring{animation-play-state:running}
+#audio{width:100%;margin:14px 0}
+#lagu button.item{display:block;width:100%;text-align:left;margin-bottom:6px;overflow-wrap:anywhere}
+#lagu button.aktif{border-color:var(--cyan);background:var(--line)}
+@media(prefers-reduced-motion:reduce){.piring{animation:none}}
+</style>
+<nav id="menu" class="layar">
+  <div class="tablet">
+    <div class="os">
+      <div class="atas"><span id="jamkecil"></span><span aria-hidden="true">📶 🔋</span></div>
+      <div><div id="jam"></div><div id="tgl"></div></div>
+      <div class="apps">
+        <button onclick="location.hash='anime'"><b aria-hidden="true">🎬</b>Nonton Anime</button>
+        <button onclick="location.hash='lagu'"><b aria-hidden="true">🎧</b>Dengar Lagu</button>
+      </div>
+      <div class="home" aria-hidden="true"></div>
+    </div>
+  </div>
+</nav>
+<section id="lagu" class="layar" hidden>
+  <div class="isi">
+    <button onclick="location.hash=''">Kembali ke menu</button>
+    <div class="piring"></div>
+    <h2 id="jlagu">Pilih lagu</h2>
+    <audio id="audio" controls></audio>
+    <div id="slagu" aria-live="polite">Memuat lagu…</div>
+    <div id="dlagu"></div>
+  </div>
+</section>
+<script>
+const audio=$('audio');
+let lagu=[], ke=-1, waktuLagu=0;
+async function muatLagu(){
+  waktuLagu=Date.now();
+  try{
+    const data=await isiFolder(FOLDER_LAGU,'audio/');
+    const sekarang=lagu[ke]?.name;
+    lagu=data.sort((a,b)=>a.name.localeCompare(b.name,'id',{numeric:true}));
+    ke=lagu.findIndex(f=>f.name===sekarang);
+    $('slagu').textContent=lagu.length?lagu.length+' lagu':'Upload file MP3 ke folder lagu di Drive.';
+    daftarLagu();
+  }catch(e){$('slagu').textContent=e.message}
+}
+function daftarLagu(){
+  $('dlagu').textContent='';
+  lagu.forEach((f,i)=>{
+    const b=document.createElement('button');
+    b.className='item'+(i===ke?' aktif':'');
+    b.textContent=nama(f.name);
+    b.onclick=()=>putarLagu(i);
+    $('dlagu').append(b);
+  });
+}
+function putarLagu(i){
+  ke=i; audio.src=`https://www.googleapis.com/drive/v3/files/${lagu[i].id}?alt=media&key=${API_KEY}`; audio.play().catch(()=>{});
+  $('jlagu').textContent=nama(lagu[i].name); daftarLagu();
+}
+audio.onplay=()=>$('lagu').classList.add('main');
+audio.onpause=()=>$('lagu').classList.remove('main');
+audio.onended=()=>{if(lagu.length) putarLagu((ke+1)%lagu.length)};
+
+function pindah(){
+  const h=location.hash;
+  $('menu').hidden=h==='#anime'||h==='#lagu';
+  $('lagu').hidden=h!=='#lagu';
+  document.querySelector('.wrap').inert=h!=='#anime';
+  if(h!=='#anime') player.removeAttribute('src');
+  else if(aktif&&!player.getAttribute('src')){const v=videos.find(x=>x.name===aktif); if(v) putar(v);}
+  if(h!=='#lagu') audio.pause();
+  if(h==='#lagu'&&Date.now()-waktuLagu>JEDA) muatLagu();
+}
+addEventListener('hashchange',pindah);
+setInterval(()=>{if(!document.hidden&&location.hash==='#lagu') muatLagu()},JEDA);
+pindah();
+</script>
+<style>
+#menu[hidden]{display:none}
+#menu{display:grid;place-items:center;padding:14px;background:#0d0a1f}
+.tablet{width:min(900px,100%);height:min(600px,calc(100dvh - 28px));padding:16px;border-radius:36px;background:#05040a;border:2px solid #5b5478;box-shadow:0 24px 60px #000a}
+.os{height:100%;overflow:auto;border-radius:22px;padding:14px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;background:radial-gradient(circle at 15% 15%,#8a3a86,transparent 55%),radial-gradient(circle at 85% 85%,#1a6f94,transparent 60%),#231c47}
+.atas{display:flex;justify-content:space-between;font-size:13px}
+#jam{font-size:clamp(46px,11vw,82px);font-weight:200;line-height:1.1}
+.apps{display:flex;justify-content:center;gap:clamp(24px,8vw,70px)}
+.apps button{background:none;border:0;padding:4px;font-weight:600;text-shadow:0 1px 4px #000}
+.apps b{display:grid;place-items:center;width:92px;height:92px;margin:0 auto 8px;border-radius:24px;font-size:46px;background:linear-gradient(145deg,var(--pink),#8b3fd1);box-shadow:0 8px 18px #0006;transition:transform .15s}
+.apps button+button b{background:linear-gradient(145deg,var(--cyan),#2b63d9)}
+.apps button:hover b{transform:scale(1.08)}
+.apps button:active b{transform:scale(.92)}
+.home{width:130px;height:5px;border-radius:5px;background:#fff9;margin:auto auto 0}
+</style>
+<script>
+function jam(){
+  const d=new Date(), t=d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  $('jam').textContent=$('jamkecil').textContent=t;
+  $('tgl').textContent=d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
+}
+jam(); setInterval(jam,1000);
+</script>
+<style>
+#muatan{position:fixed;inset:0;z-index:8;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;padding:20px}
+#muatan[hidden]{display:none}
+#mikon{font-size:70px}
+#mjudul{font-size:clamp(30px,8vw,52px);font-weight:900;text-shadow:0 0 14px var(--pink),3px 3px 0 var(--cyan)}
+#muatan .bar i{animation-duration:1.6s}
+</style>
+<div id="muatan" role="status" hidden>
+  <div id="mikon" aria-hidden="true"></div>
+  <div id="mjudul"></div>
+  <div id="mteks"></div>
+  <div class="bar"><i></i></div>
+</div>
+<script>
+const HALAMAN={
+  '#anime':['🎬','Nonton Anime','Menyiapkan episode untukmu…'],
+  '#lagu':['🎧','Dengar Lagu','Menyiapkan lagu untukmu…']
+};
+let timerMuat;
+addEventListener('hashchange',()=>{
+  const m=$('muatan'), h=HALAMAN[location.hash];
+  clearTimeout(timerMuat);
+  m.hidden=true;
+  if(!h) return;
+  [$('mikon').textContent,$('mjudul').textContent,$('mteks').textContent]=h;
+  void m.offsetWidth;
+  m.hidden=false;
+  timerMuat=setTimeout(()=>m.hidden=true,1700);
+});
+</script>
+</body>
+</html>
