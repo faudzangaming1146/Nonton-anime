@@ -498,5 +498,33 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
 .bawah .tiktok.wa>span:first-child.logo{color:#05351a}
 .bawah .tiktok:hover{transform:translateY(-3px)}
 </style>
+<style>
+#gembok{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(circle,#4a2070,#08060f 70%)}
+#gembok[hidden]{display:none}
+#gembok b{font-size:80px}
+#gpesan{font-size:22px;font-weight:800;max-width:520px;overflow-wrap:anywhere}
+#gwaktu{font-size:34px;font-variant-numeric:tabular-nums;color:var(--cyan)}
+</style>
+<div id="gembok" role="alert" hidden><b aria-hidden="true">🔒</b><div id="gpesan"></div><div id="gwaktu"></div></div>
+<script src="firebase.js"></script>
+<script>
+{
+  let status=null, terkunci=false;
+  function cek(){
+    const sisa=status?.sampai?status.sampai-Date.now():0;
+    const kunci=!!status?.terkunci&&(!status.sampai||sisa>0);
+    $('gwaktu').textContent=kunci&&status.sampai?[sisa/3600000,sisa/60000%60,sisa/1000%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':'):'';
+    if(kunci) $('gpesan').textContent=status.pesan||'Web sedang dikunci admin.';
+    if(kunci===terkunci) return;
+    terkunci=kunci; $('gembok').hidden=!kunci;
+    if(kunci){player.removeAttribute('src');audio.pause()} else pindah();
+  }
+  if(window.FIREBASE?.db){
+    const es=new EventSource(FIREBASE.db+'/kunci.json');
+    es.addEventListener('put',e=>{status=JSON.parse(e.data).data;cek()});
+    setInterval(()=>{if(terkunci){player.removeAttribute('src');audio.pause()}cek()},1000);
+  }
+}
+</script>
 </body>
 </html>
