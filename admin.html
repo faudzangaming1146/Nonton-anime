@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Nonton Anime</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 20% 10%,#4a2466,#171231 60%);color:#f4f1ff;font:15px system-ui,sans-serif}
+main{width:min(380px,92vw);padding:24px;border-radius:22px;background:#231c47;border:1px solid #fff2;display:grid;gap:12px}
+h1{margin:0;font-size:24px}
+input,button{font:inherit;padding:12px;border-radius:10px;border:1px solid #3a3168;background:#171231;color:inherit;width:100%;box-sizing:border-box}
+button{cursor:pointer;font-weight:800;background:#8b3fd1;border:0}
+#kunci{background:#d9365f}
+#buka{background:#14855c}
+#panel{display:grid;gap:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Panel Admin</h1>
+  <div id="status" aria-live="polite">Silakan masuk.</div>
+  <form id="masuk" style="display:grid;gap:12px">
+    <input id="email" type="email" placeholder="Email admin" autocomplete="username" required>
+    <input id="sandi" type="password" placeholder="Kata sandi" autocomplete="current-password" required>
+    <button>Masuk</button>
+  </form>
+  <div id="panel" hidden>
+    <input id="pesan" maxlength="150" placeholder="Pesan untuk pengunjung">
+    <label>Terkunci sampai (kosongkan jika sampai dibuka manual)
+      <input id="sampai" type="datetime-local"></label>
+    <button id="kunci">Kunci web</button>
+    <button id="buka">Buka web</button>
+  </div>
+</main>
+<script src="firebase.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let token='';
+const lapor=t=>$('status').textContent=t;
+const teks=d=>!d?.terkunci||(d.sampai&&d.sampai<Date.now())?'Web sedang TERBUKA':'Web TERKUNCI'+(d.sampai?' sampai '+new Date(d.sampai).toLocaleString('id-ID'):'');
+
+$('masuk').onsubmit=async e=>{
+  e.preventDefault();
+  if(!window.FIREBASE?.apiKey||!FIREBASE.db) return lapor('firebase.js belum diisi.');
+  try{
+    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+FIREBASE.apiKey,{method:'POST',body:JSON.stringify({email:$('email').value,password:$('sandi').value,returnSecureToken:true})});
+    if(!r.ok) return lapor('Email atau kata sandi salah.');
+    token=(await r.json()).idToken;
+    $('sandi').value='';
+    $('masuk').hidden=true; $('panel').hidden=false;
+    lapor(teks(await (await fetch(FIREBASE.db+'/kunci.json')).json()));
+  }catch{lapor('Tidak bisa terhubung ke Firebase.')}
+};
+
+async function simpan(data){
+  try{
+    const r=await fetch(FIREBASE.db+'/kunci.json?auth='+token,{method:'PUT',body:JSON.stringify(data)});
+    if(!r.ok) return lapor('Ditolak. Muat ulang lalu masuk lagi, atau cek UID di Rules.');
+    lapor(teks(data));
+  }catch{lapor('Gagal menyimpan, cek internet.')}
+}
+$('kunci').onclick=()=>{
+  const sampai=$('sampai').value?new Date($('sampai').value).getTime():0;
+  if(sampai&&sampai<=Date.now()) return lapor('Waktunya sudah lewat.');
+  simpan({terkunci:true,sampai,pesan:$('pesan').value});
+};
+$('buka').onclick=()=>simpan({terkunci:false,sampai:0,pesan:''});
+</script>
+</body>
+</html>
