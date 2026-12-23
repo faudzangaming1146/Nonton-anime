@@ -43,6 +43,11 @@ select,textarea{font:inherit;padding:12px;border-radius:10px;border:1px solid #3
     <button id="hapus">Hilangkan pesan</button>
     <div id="info" aria-live="polite"></div>
     <hr style="width:100%">
+    <strong>Kontrol player dan obrolan</strong>
+    <input id="menit" type="number" min="1" placeholder="Menit (kosong = sampai dibuka)" aria-label="Lama ditutup dalam menit">
+    <div id="kontrol" style="display:grid;gap:8px"></div>
+    <div id="infok" aria-live="polite"></div>
+    <hr style="width:100%">
     <strong>Pengguna Messenger</strong>
     <button id="muatu">Muat daftar pengguna</button>
     <div id="daftaru" style="display:grid;gap:8px;max-height:240px;overflow:auto"></div>
@@ -116,6 +121,22 @@ $('bersih').onclick=async()=>{
   await rtdb('/dm',{method:'DELETE'});
   yakin=false; $('bersih').textContent=r.ok?'Chat sudah dihapus':'Ditolak';
 };
+for(const [kunci,nama] of [['video','Pemutar video'],['lagu','Pemutar lagu'],['chat','Obrolan bersama']]){
+  const baris=document.createElement('div'); baris.className='baris';
+  for(const [label,tutup] of [['Tutup',true],['Buka',false]]){
+    const b=document.createElement('button');
+    b.textContent=label+' '+nama.toLowerCase(); b.style.background=tutup?'#d9365f':'#14855c';
+    b.onclick=async()=>{
+      const m=+$('menit').value, nilai=!tutup?0:m>0?Date.now()+m*60000:-1;
+      try{
+        const r=await fetch(`${FIREBASE.db}/kontrol/${kunci}.json?auth=${token}`,{method:'PUT',body:JSON.stringify(nilai)});
+        $('infok').textContent=r.ok?`${nama} ${tutup?'ditutup':'dibuka'}.`:'Ditolak. Cek Rules bagian kontrol.';
+      }catch{$('infok').textContent='Gagal, cek internet.'}
+    };
+    baris.append(b);
+  }
+  $('kontrol').append(baris);
+}
 $('buka').onclick=()=>simpan({terkunci:false,sampai:0,pesan:''});
 </script>
 </body>
