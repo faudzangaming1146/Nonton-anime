@@ -1,59 +1,59 @@
 <!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin Nonton Anime</title>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Nonton Anime</title>
 <style>
-body{margin:0;padding:16px 0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 20% 10%,#4a2466,#171231 60%);color:#f4f1ff;font:15px system-ui,sans-serif}
-main{width:min(380px,92vw);padding:24px;border-radius:22px;background:#231c47;border:1px solid #fff2;display:grid;gap:12px}
-h1{margin:0;font-size:24px}
-input,button{font:inherit;padding:12px;border-radius:10px;border:1px solid #3a3168;background:#171231;color:inherit;width:100%;box-sizing:border-box}
-button{cursor:pointer;font-weight:800;background:#8b3fd1;border:0}
-#kunci{background:#d9365f}
-#buka{background:#14855c}
-#panel{display:grid;gap:12px}
-select,textarea{font:inherit;padding:12px;border-radius:10px;border:1px solid #3a3168;background:#171231;color:inherit;width:100%;box-sizing:border-box}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:20px;background:radial-gradient(circle at 10% 0,#4a2466,#171231 55%);color:#f4f1ff;font:14px/1.5 system-ui,sans-serif}
+.luar{max-width:1120px;margin:auto}
+h1{margin:0;font-size:26px}h2{margin:0;font-size:16px}
+input,select,textarea,button{font:inherit;color:inherit;padding:10px 12px;border-radius:10px;border:1px solid #3a3168;background:#171231;width:100%}
+button{cursor:pointer;font-weight:700;background:#8b3fd1;border:0}
+button:disabled{opacity:.5}
+#kunci,#hapus,#bersih{background:#d9365f}#buka{background:#14855c}
+.kartu,#masuk{padding:18px;border-radius:18px;background:#231c47;border:1px solid #ffffff1f;display:grid;gap:10px;align-content:start}
+#masuk{max-width:380px;margin:30px auto}
+#panel{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start;margin-top:14px}
+.utama{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+aside{position:sticky;top:20px}
 .baris{display:flex;gap:8px}
+.item{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;border-left:4px solid #3ddc97;background:#171231}
+.item.tutup{border-color:#ff5c7c;background:#3d1836}
+.item small{display:block;color:#aaa1d4}
+#riwayat{max-height:220px;overflow:auto;font-size:12px;color:#c9c1ee;display:grid;gap:4px}
 [hidden]{display:none!important}
-</style>
-</head>
-<body>
-<main>
-  <h1>Panel Admin</h1>
-  <div id="status" aria-live="polite">Silakan masuk.</div>
-  <form id="masuk" style="display:grid;gap:12px">
-    <input id="email" type="email" placeholder="Email admin" autocomplete="username" required>
-    <input id="sandi" type="password" placeholder="Kata sandi" autocomplete="current-password" required>
-    <button>Masuk</button>
-  </form>
-  <div id="panel" hidden>
-    <strong>Tutup web</strong>
-    <input id="pesan" maxlength="150" placeholder="Alasan ditutup">
-    <div class="baris"><input id="lama" type="number" min="1" placeholder="Durasi" aria-label="Durasi tutup"><select id="satuan" aria-label="Satuan durasi tutup"><option value="60000">menit</option><option value="3600000">jam</option><option value="86400000">hari</option></select></div>
-    <label>Terkunci sampai (dipakai jika durasi kosong; dua-duanya kosong berarti sampai dibuka)
-      <input id="sampai" type="datetime-local"></label>
-    <button id="kunci">Kunci web</button>
-    <button id="buka">Buka web</button>
-    <hr style="width:100%">
-    <strong>Pesan mengambang</strong>
-    <textarea id="isi" rows="3" maxlength="300" placeholder="Tulis pesan"></textarea>
-    <div class="baris"><input id="tampil" type="number" min="1" placeholder="Lama tampil" aria-label="Lama tampil"><select id="satuan2" aria-label="Satuan lama tampil"><option value="60000">menit</option><option value="3600000">jam</option><option value="86400000">hari</option></select></div>
-    <button id="kirim">Kirim pesan</button>
-    <button id="hapus">Hilangkan pesan</button>
-    <div id="info" aria-live="polite"></div>
-    <hr style="width:100%">
-    <strong>Kontrol player dan obrolan</strong>
-    <input id="menit" type="number" min="1" placeholder="Menit (kosong = sampai dibuka)" aria-label="Lama ditutup dalam menit">
-    <div id="kontrol" style="display:grid;gap:8px"></div>
-    <div id="infok" aria-live="polite"></div>
-    <hr style="width:100%">
-    <strong>Pengguna Messenger</strong>
-    <button id="muatu">Muat daftar pengguna</button>
-    <div id="daftaru" style="display:grid;gap:8px;max-height:240px;overflow:auto"></div>
-    <button id="bersih">Hapus semua chat</button>
+@media(max-width:800px){#panel{grid-template-columns:1fr}aside{position:static;order:-1}}
+</style></head><body>
+<div class="luar">
+<h1>Panel Admin</h1>
+<div id="status" aria-live="polite">Silakan masuk.</div>
+<form id="masuk">
+  <input id="email" type="email" placeholder="Email admin" autocomplete="username" required>
+  <input id="sandi" type="password" placeholder="Kata sandi" autocomplete="current-password" required>
+  <button>Masuk</button>
+</form>
+<div id="panel" hidden>
+  <div class="utama">
+    <section class="kartu"><h2>🔒 Tutup seluruh web</h2>
+      <input id="pesan" maxlength="150" placeholder="Alasan ditutup">
+      <div class="baris"><input id="lama" type="number" min="1" placeholder="Durasi" aria-label="Durasi"><select id="satuan" aria-label="Satuan"><option value="60000">menit</option><option value="3600000">jam</option><option value="86400000">hari</option></select></div>
+      <label>Atau sampai tanggal<input id="sampai" type="datetime-local"></label>
+      <div class="baris"><button id="kunci">Kunci web</button><button id="buka">Buka web</button></div></section>
+    <section class="kartu"><h2>🎛️ Player dan obrolan</h2>
+      <input id="menit" type="number" min="1" placeholder="Menit (kosong = sampai dibuka)" aria-label="Menit">
+      <div id="kontrol" style="display:grid;gap:8px"></div><div id="infok" aria-live="polite"></div></section>
+    <section class="kartu"><h2>📢 Pesan mengambang</h2>
+      <textarea id="isi" rows="3" maxlength="300" placeholder="Tulis pesan"></textarea>
+      <div class="baris"><input id="tampil" type="number" min="1" placeholder="Lama tampil" aria-label="Lama tampil"><select id="satuan2" aria-label="Satuan"><option value="60000">menit</option><option value="3600000">jam</option><option value="86400000">hari</option></select></div>
+      <div class="baris"><button id="kirim">Kirim</button><button id="hapus">Hilangkan</button></div><div id="info" aria-live="polite"></div></section>
+    <section class="kartu"><h2>👥 Pengguna Messenger</h2>
+      <button id="muatu">Muat daftar pengguna</button>
+      <div id="daftaru" style="display:grid;gap:8px;max-height:220px;overflow:auto"></div>
+      <button id="bersih">Hapus semua chat</button></section>
   </div>
-</main>
+  <aside class="kartu"><h2>🔔 Pemberitahuan</h2>
+    <div id="notif" style="display:grid;gap:8px" aria-live="polite">Memuat…</div>
+    <h2>Riwayat</h2><div id="riwayat">Belum ada perubahan.</div></aside>
+</div>
+</div>
 <script src="firebase.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -138,6 +138,43 @@ for(const [kunci,nama] of [['video','Pemutar video'],['lagu','Pemutar lagu'],['c
   $('kontrol').append(baris);
 }
 $('buka').onclick=()=>simpan({terkunci:false,sampai:0,pesan:''});
+</script>
+<script>
+{
+  let lama=null;
+  async function pantau(){
+    if($('panel').hidden) return;
+    try{
+      const [k,c,p]=await Promise.all(['kunci','kontrol','pesan'].map(async n=>{const r=await fetch(FIREBASE.db+'/'+n+'.json');if(!r.ok) throw 0;return r.json()}));
+      const kini=Date.now(), sisa=t=>t>0?`${Math.ceil((t-kini)/60000)} menit lagi`:'sampai dibuka';
+      const t=v=>v===-1||v>kini;
+      const daftar=[
+        ['Seluruh web',!!k?.terkunci&&(!k.sampai||k.sampai>kini),k?.sampai||-1,'Ditutup','Dibuka'],
+        ['Pemutar video',t(c?.video),c?.video,'Ditutup','Dibuka'],
+        ['Pemutar lagu',t(c?.lagu),c?.lagu,'Ditutup','Dibuka'],
+        ['Obrolan bersama',t(c?.chat),c?.chat,'Ditutup','Dibuka'],
+        ['Pesan mengambang',!!p?.teks&&(!p.sampai||p.sampai>kini),p?.sampai||-1,'Sedang tampil','Tidak ada']
+      ];
+      $('notif').textContent='';
+      daftar.forEach(([nama,aktif,sampai,ya,tidak])=>{
+        const d=document.createElement('div'), kiri=document.createElement('span'), w=document.createElement('small'), ket=document.createElement('strong');
+        d.className='item'+(aktif?' tutup':''); kiri.textContent=nama;
+        w.textContent=aktif?sisa(sampai):''; kiri.append(w); ket.textContent=aktif?ya:tidak;
+        d.append(kiri,ket); $('notif').append(d);
+      });
+      const baru=daftar.map(x=>x[1]);
+      if(lama) baru.forEach((v,i)=>{
+        if(v===lama[i]) return;
+        if($('riwayat').firstChild?.nodeType===3) $('riwayat').textContent='';
+        const d=document.createElement('div');
+        d.textContent=`${new Date().toLocaleTimeString('id-ID')}: ${daftar[i][0]} ${(v?daftar[i][3]:daftar[i][4]).toLowerCase()}`;
+        $('riwayat').prepend(d);
+      });
+      lama=baru;
+    }catch{$('notif').textContent='Status tidak bisa dimuat. Cek Rules atau internet.'}
+  }
+  setInterval(pantau,2000);
+}
 </script>
 </body>
 </html>
