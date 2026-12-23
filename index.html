@@ -272,7 +272,7 @@ audio.onended=()=>{if(lagu.length) putarLagu((ke+1)%lagu.length)};
 
 function pindah(){
   const h=location.hash;
-  $('menu').hidden=h==='#anime'||h==='#lagu';
+  $('menu').hidden=h==='#anime'||h==='#lagu'||h==='#chat';
   $('lagu').hidden=h!=='#lagu';
   document.querySelector('.wrap').inert=h!=='#anime';
   if(h!=='#anime') player.removeAttribute('src');
@@ -549,6 +549,122 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
     new EventSource(FIREBASE.db+'/pesan.json').addEventListener('put',e=>{data=JSON.parse(e.data).data;cek()});
     setInterval(cek,1000);
   }
+}
+</script>
+<style>
+.pesanbtn{align-self:center;width:min(320px,100%);padding:12px;border:0;border-radius:999px;font-weight:800;background:linear-gradient(90deg,#8b3fd1,var(--pink));box-shadow:0 8px 24px #ff6fae66}
+#obrolan{display:flex;flex-direction:column;gap:10px;z-index:6}
+#obrolan[hidden]{display:none}
+#obrolan>*{width:min(640px,100%);margin:0 auto}
+#isichat{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;background:#231c47cc}
+.bln{align-self:flex-start;max-width:85%;padding:8px 12px;border-radius:14px;background:#3a3168;white-space:pre-wrap;overflow-wrap:anywhere}
+.bln.saya{align-self:flex-end;background:#8b3fd1}
+.bln b{display:block;font-size:12px;color:var(--cyan)}
+.baris2{display:flex;gap:8px}
+.baris2 input{flex:1;min-width:0}
+.jendela{position:fixed;inset:0;z-index:7;display:grid;place-items:center;padding:20px;background:#08060fcc}
+.jendela[hidden],#ld[hidden]{display:none}
+.jendela>div{width:min(360px,100%);display:grid;gap:12px;padding:24px;text-align:center;border-radius:24px;background:var(--panel);border:2px solid var(--pink);box-shadow:0 0 40px #ff6fae66;animation:muncul .5s}
+#ld{position:fixed;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(circle,#3b1668,#08060f 65%);text-align:center}
+.orbit{width:170px;height:170px;position:relative;display:grid;place-items:center;font-size:58px}
+.orbit i{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--pink);border-left-color:var(--cyan);filter:drop-shadow(0 0 8px var(--pink));animation:muter 1.4s linear infinite}
+.orbit i:nth-child(2){inset:18px;animation:muter 1s linear infinite reverse}
+.orbit i:nth-child(3){inset:36px;animation-duration:.7s}
+#ldp{font-size:44px;font-weight:900;text-shadow:0 0 18px var(--cyan);font-variant-numeric:tabular-nums}
+#ldb{width:min(320px,80vw);height:10px;accent-color:var(--pink)}
+</style>
+<section id="obrolan" class="layar" hidden>
+  <div class="baris2"><button id="kembali">Menu</button><button id="ubah" hidden>Ganti nama</button><button id="keluar" hidden>Keluar</button></div>
+  <div id="isichat" aria-live="polite"></div>
+  <div id="ket" role="status"></div>
+  <div class="baris2"><input id="tulis" maxlength="300" placeholder="Tulis pesan" aria-label="Tulis pesan"><button id="krm">Kirim</button></div>
+</section>
+<div id="masukg" class="jendela" hidden><div><h2>Masuk dulu yuk</h2><p>Login untuk ikut mengobrol.</p><button id="google">Masuk dengan Google</button><div id="eg"></div><button id="batal">Kembali</button></div></div>
+<div id="jnama" class="jendela" hidden><div><h2>Pilih nama kamu</h2><p>Nama ini permanen, jadi pilih baik-baik.</p><input id="nm" maxlength="20" placeholder="3–20 huruf" aria-label="Nama"><button id="simpan">Simpan nama</button><div id="en"></div></div></div>
+<div id="ld" hidden><div class="orbit" aria-hidden="true"><i></i><i></i><i></i>💬</div><div id="ldp">0%</div><progress id="ldb" max="100" value="0"></progress><div id="ldt"></div></div>
+<script>
+{
+  const ADMIN_HASH='#chat';
+  let fb, saya=null, users={}, chat=[], lepas=[], lari;
+  const tampil=(id,ya)=>$(id).hidden=!ya;
+
+  async function siap(){
+    if(fb) return;
+    const v='https://www.gstatic.com/firebasejs/10.12.2/';
+    const [A,U,D]=await Promise.all(['app','auth','database'].map(n=>import(v+'firebase-'+n+'.js')));
+    const app=A.initializeApp({apiKey:FIREBASE.apiKey,authDomain:'anime-nonton.firebaseapp.com',projectId:'anime-nonton',databaseURL:FIREBASE.db});
+    fb={U,D,auth:U.getAuth(app),db:D.getDatabase(app)};
+    U.onAuthStateChanged(fb.auth,akun);
+  }
+  function akun(u){
+    lepas.forEach(f=>f()); lepas=[]; saya=u; users={}; chat=[];
+    if(u){
+      const {D,db}=fb, galat=()=>$('ket').textContent='Akses ditolak. Cek Rules Firebase.';
+      lepas.push(D.onValue(D.ref(db,'users'),s=>{users=s.val()||{};gambar();atur()},galat));
+      lepas.push(D.onValue(D.query(D.ref(db,'chat'),D.limitToLast(50)),s=>{chat=Object.values(s.val()||{});gambar()},galat));
+    }
+    gambar(); atur();
+  }
+  function atur(){
+    const aktif=location.hash===ADMIN_HASH&&$('ld').hidden, aku=saya&&users[saya.uid];
+    tampil('masukg',aktif&&!saya);
+    if(!aku) tampil('jnama',aktif&&!!saya);
+    else if(!aku.izin) tampil('jnama',false);
+    tampil('ubah',!!aku?.izin); tampil('keluar',!!saya);
+    if(!aktif) tampil('jnama',false);
+  }
+  function gambar(){
+    const k=$('isichat'); k.textContent='';
+    for(const m of chat){
+      const d=document.createElement('div'), b=document.createElement('b');
+      d.className='bln'+(m.uid===saya?.uid?' saya':'');
+      b.textContent=users[m.uid]?.nama||'Pengguna';
+      d.append(b,m.teks); k.append(d);
+    }
+    k.scrollTop=k.scrollHeight;
+  }
+  function buka(){
+    const aktif=location.hash===ADMIN_HASH;
+    tampil('obrolan',aktif);
+    cancelAnimationFrame(lari); tampil('ld',aktif);
+    if(!aktif) return atur();
+    $('menu').hidden=true; atur();
+    const muat=siap().catch(()=>$('ket').textContent='Gagal memuat obrolan. Cek internet lalu muat ulang.');
+    const awal=performance.now(), kata=['Menyalakan server…','Mencari teman ngobrol…','Menyusun gelembung pesan…','Hampir siap…'];
+    (function jalan(){
+      const p=Math.min(1,(performance.now()-awal)/9000);
+      $('ldb').value=p*100; $('ldp').textContent=Math.floor(p*100)+'%';
+      $('ldt').textContent=kata[Math.min(3,Math.floor(p*4))];
+      if(p<1) lari=requestAnimationFrame(jalan);
+      else muat.then(()=>{tampil('ld',false);atur()});
+    })();
+  }
+  async function kirim(){
+    const teks=$('tulis').value.trim();
+    if(!teks||!saya||!users[saya.uid]) return;
+    const {D,db}=fb;
+    try{await D.push(D.ref(db,'chat'),{uid:saya.uid,teks,waktu:D.serverTimestamp()});$('tulis').value='';$('ket').textContent=''}
+    catch{$('ket').textContent='Pesan gagal terkirim.'}
+  }
+  $('google').onclick=()=>fb?.U.signInWithPopup(fb.auth,new fb.U.GoogleAuthProvider()).catch(e=>$('eg').textContent='Login gagal: '+e.code);
+  $('simpan').onclick=async()=>{
+    const nama=$('nm').value.trim();
+    if(nama.length<3) return $('en').textContent='Minimal 3 huruf.';
+    try{await fb.D.set(fb.D.ref(fb.db,'users/'+saya.uid),{nama,izin:false});tampil('jnama',false);$('en').textContent=''}
+    catch{$('en').textContent='Nama tidak bisa disimpan.'}
+  };
+  $('ubah').onclick=()=>tampil('jnama',true);
+  $('keluar').onclick=()=>fb.U.signOut(fb.auth);
+  $('krm').onclick=kirim;
+  $('tulis').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing) kirim()};
+  $('kembali').onclick=$('batal').onclick=()=>location.hash='';
+
+  const b=document.createElement('button');
+  b.className='pesanbtn'; b.textContent='💬 Messenger';
+  b.onclick=()=>location.hash='chat';
+  document.querySelector('.apps').after(b);
+  addEventListener('hashchange',buka);
+  buka();
 }
 </script>
 </body>
