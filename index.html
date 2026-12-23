@@ -35,7 +35,7 @@ small{display:block;color:var(--mute)}
 <body>
 <div class="wrap">
 <header>
-  <div><h1>Nonton Anime</h1><div id="status" aria-live="polite">Memuat daftar video…</div></div>
+  <div><h1>VIDEO</h1><div id="status" aria-live="polite">Memuat daftar video…</div></div>
   <button onclick="location.hash=''">Menu utama</button>
   <button id="refresh">Segarkan daftar</button>
 </header>
@@ -214,10 +214,11 @@ setTimeout(tutup,4200);
       <div class="atas"><span id="jamkecil"></span><span aria-hidden="true">📶 🔋</span></div>
       <div><div id="jam"></div><div id="tgl"></div></div>
       <div class="apps">
-        <button onclick="location.hash='anime'"><b aria-hidden="true">🎬</b>Nonton Anime</button>
+        <button onclick="location.hash='anime'"><b aria-hidden="true">🎬</b>VIDEO</button>
         <button onclick="location.hash='lagu'"><b aria-hidden="true">🎧</b>Dengar Lagu</button>
       </div>
       <a class="tiktok" href="https://www.tiktok.com/@fams.r" target="_blank" rel="noopener"><span class="logo" aria-hidden="true">♪</span><span class="nama">TikTok<strong>@fams.r</strong></span><span class="ikuti">Ikuti</span></a>
+      <a class="tiktok" id="tautan" target="_blank" rel="noopener noreferrer" hidden><span class="logo" aria-hidden="true">🔗</span><span class="nama">Link<strong></strong></span><span class="ikuti">Buka</span></a>
       <div class="home" aria-hidden="true"></div>
       </div>
       <div class="bawah">
@@ -322,7 +323,7 @@ jam(); setInterval(jam,1000);
 </div>
 <script>
 const HALAMAN={
-  '#anime':['🎬','Nonton Anime','Menyiapkan episode untukmu…'],
+  '#anime':['🎬','VIDEO','Menyiapkan episode untukmu…'],
   '#lagu':['🎧','Dengar Lagu','Menyiapkan lagu untukmu…']
 };
 let timerMuat;
@@ -617,17 +618,24 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
   }
   const galat=()=>$('ket').textContent='Akses ditolak. Cek Rules Firebase.';
   function akun(u){
-    lepas.forEach(f=>f()); lepas=[]; saya=u; users={}; fotos={}; lawan=null;
+    lepas.forEach(f=>f()); lepas=[]; $('obrolan').classList.remove('blok'); saya=u; users={}; fotos={}; lawan=null;
     if(u){
       const {D,db}=fb;
       lepas.push(D.onValue(D.ref(db,'users'),s=>{users=s.val()||{};daftar();gambar();atur()},galat));
+      lepas.push(D.onValue(D.ref(db,'banned/'+u.uid),s=>{
+        const b=s.val()===true;
+        const berubah=b!==$('obrolan').classList.contains('blok');
+        $('obrolan').classList.toggle('blok',b);
+        if(b) $('lihat').hidden=true;
+        if(berubah) dengar();
+      },galat));
       lepas.push(D.onValue(D.ref(db,'foto'),s=>{fotos=s.val()||{};daftar();gambar()},galat));
     }
     dengar(); daftar(); atur();
   }
   function dengar(){
     henti?.(); henti=null; chat=[]; $('ket').textContent=''; gambar();
-    if(saya){const {D,db}=fb; henti=D.onValue(D.query(D.ref(db,jalur()),D.limitToLast(50)),s=>{chat=Object.values(s.val()||{});gambar()},galat)}
+    if(saya&&!$('obrolan').classList.contains('blok')){const {D,db}=fb; henti=D.onValue(D.query(D.ref(db,jalur()),D.limitToLast(50)),s=>{chat=Object.values(s.val()||{});gambar()},galat)}
   }
   function ava(uid){
     const e=document.createElement('span'), f=fotos[uid];
@@ -890,5 +898,164 @@ addEventListener('keydown',e=>{
 },true);
 addEventListener('dragstart',e=>{if(e.target.tagName==='IMG') e.preventDefault()});
 </script>
+<style>
+canvas.warp{position:absolute!important;inset:0;width:100%;height:100%;pointer-events:none}
+#ld{overflow:hidden}
+#ld>*{position:relative}
+.melayang{position:absolute!important;bottom:-60px;font-size:34px;opacity:0;pointer-events:none;animation:terbang 3.5s linear infinite}
+@keyframes terbang{15%,75%{opacity:.9}to{opacity:0;transform:translateY(-110vh) rotate(360deg)}}
+#mjudul,#ldp,#persen{background:linear-gradient(90deg,var(--pink),#fff,var(--cyan),var(--pink));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:kilau 1.5s linear infinite}
+@keyframes kilau{to{background-position:-300% 0}}
+#intro .bar i,#muatan .bar i{box-shadow:0 0 18px var(--cyan)}
+#mteks,#ldt{animation:denyut 1s ease-in-out infinite alternate}
+@keyframes denyut{from{opacity:.45}}
+@media(prefers-reduced-motion:reduce){#mjudul,#ldp,#persen,#mteks,#ldt{animation:none}}
+</style>
+<script>
+{
+  const tenang=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const acak=(a,b)=>a+Math.random()*(b-a);
+  const gedung=(min,max)=>{const d=[];for(let x=0;x<1;){const l=acak(.04,.09);d.push({x,l,t:acak(min,max),n:Math.random()*99|0});x+=l+.004}return d};
+  for(const id of ['intro','muatan','ld']){
+    const layar=$(id);
+    if(!layar) continue;
+    const c=document.createElement('canvas'); c.className='warp'; layar.prepend(c);
+    const g=c.getContext('2d'), jauh=gedung(.2,.42), dekat=gedung(.08,.26);
+    const mobil=Array.from({length:6},(_,i)=>({x:Math.random(),v:acak(.0015,.004)*(i%2?1:-1)}));
+    (function gambar(t=0){
+      if(!layar.isConnected) return;
+      if(!tenang||!c.width) requestAnimationFrame(gambar);
+      const w=c.clientWidth,h=c.clientHeight;
+      if(!w) return;
+      if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+      const langit=g.createLinearGradient(0,0,0,h);
+      langit.addColorStop(0,'#0b0b2a'); langit.addColorStop(.65,'#3b1c5e'); langit.addColorStop(1,'#c0507a');
+      g.fillStyle=langit; g.fillRect(0,0,w,h);
+      g.fillStyle='#fff';
+      for(let i=0;i<60;i++){g.globalAlpha=.3+.5*Math.abs(Math.sin(t/700+i));g.fillRect((i*137.5)%w,(i*71.3)%(h*.5),2,2)}
+      g.globalAlpha=1; g.shadowColor='#fff3c4'; g.shadowBlur=40; g.fillStyle='#fff3c4';
+      g.beginPath(); g.arc(w*.82,h*.15,Math.min(w,h)*.055,0,7); g.fill(); g.shadowBlur=0;
+      const jalan=h-34;
+      for(const [deret,warna] of [[jauh,'#241a4d'],[dekat,'#100c28']]){
+        for(const b of deret){
+          const x=b.x*w, l=b.l*w, t0=jalan-b.t*h;
+          g.fillStyle=warna; g.fillRect(x,t0,l,jalan-t0);
+          for(let y=t0+8,r=0;y<jalan-8;y+=14,r++)
+            for(let px=x+5,k=0;px<x+l-7;px+=11,k++){
+              const nyala=(r*7+k*13+b.n+Math.floor(t/900+(r+k)%5))%6<2;
+              if(nyala){g.fillStyle=(k+b.n)%3?'#ffd76a':'#6fe3ff';g.fillRect(px,y,5,7)}
+            }
+        }
+      }
+      g.fillStyle='#07060f'; g.fillRect(0,jalan,w,34);
+      mobil.forEach((m,i)=>{
+        m.x=(m.x+m.v+1)%1;
+        const x=m.x*(w+80)-40, y=jalan+(m.v>0?18:6);
+        g.fillStyle=i%2?'#ff6fae':'#6fe3ff'; g.shadowColor=g.fillStyle; g.shadowBlur=12;
+        g.fillRect(x,y,26,8); g.fillRect(x+6,y-5,14,5);
+        g.fillStyle='#fff'; g.fillRect(m.v>0?x+24:x,y+2,3,3); g.shadowBlur=0;
+      });
+    })();
+  }
+}
+</script>
+<style>#intro::before,#muatan::before{display:none}#persen,#mjudul,#mteks,#ldp,#ldt,.fams{filter:drop-shadow(0 0 4px #000) drop-shadow(0 0 8px #000)}</style>
+<style>
+#menu{padding:0;display:block;overflow:hidden}
+#menu[hidden]{display:none}
+.tablet{width:100%;height:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.os{border-radius:0;padding:0 20px;background-image:radial-gradient(circle at 15% 20%,#ff6fae66,transparent 35%),radial-gradient(circle at 85% 30%,#6fe3ff55,transparent 35%),radial-gradient(circle at 50% 110%,#8b3fd1aa,transparent 55%),linear-gradient(#0d0a26,#1b1442);background-size:140% 140%}
+.atas,.home{display:none}
+.awal{justify-content:center;gap:18px;max-width:900px;margin:auto;padding:18px 0;text-align:center}
+.merek{font-size:clamp(30px,6vw,56px);font-weight:900;line-height:1.1;background:linear-gradient(90deg,var(--pink),#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+#jam{font-size:clamp(34px,7vh,58px);font-weight:700}
+.apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.apps button,.apps .pesanbtn{width:100%;padding:22px 10px;border-radius:28px;font-size:16px;background:linear-gradient(160deg,#ffffff24,#ffffff08);border:1px solid #ffffff33;box-shadow:0 18px 40px #0006;transition:transform .2s,box-shadow .2s,border-color .2s}
+.apps button:hover{transform:translateY(-8px);border-color:var(--pink);box-shadow:0 20px 45px #ff6fae55}
+.apps b{width:78px;height:78px;margin:0 auto 10px}
+.apps .pesanbtn b{background:linear-gradient(145deg,#7ee7a6,#14855c)}
+.apps small{font-weight:400;font-size:12px}
+.awal .tiktok{translate:none;margin:6px auto 0}
+@media(max-width:600px){
+  .apps{grid-template-columns:1fr;gap:10px}
+  .apps button,.apps .pesanbtn{display:grid;grid-template-columns:64px 1fr;align-items:center;column-gap:14px;padding:10px 14px;text-align:left}
+  .apps b{width:56px;height:56px;font-size:28px;margin:0;grid-row:span 2}
+  .apps button:hover{transform:none}
+}
+</style>
+<script>
+{
+  const j=document.createElement('div'); j.className='merek'; j.textContent='PLVDLA';
+  document.querySelector('.awal').prepend(j);
+  const apps=document.querySelector('.apps'), p=document.querySelector('.pesanbtn');
+  p.innerHTML='<b aria-hidden="true">💬</b>Messenger'; apps.append(p);
+  ['Tonton episode favorit','Putar lagu pilihanmu','Ngobrol bareng teman'].forEach((t,i)=>{
+    const x=document.createElement('small'); x.textContent=t; apps.children[i].append(x);
+  });
+}
+</script>
+<style>.merek{align-self:stretch;padding:14px 20px;border-radius:18px;letter-spacing:.2em;border:2px solid var(--pink);background:linear-gradient(90deg,#ff6fae40,#8b3fd155,#6fe3ff40);-webkit-background-clip:border-box;background-clip:border-box;color:#fff;text-shadow:0 0 14px var(--pink),3px 3px 0 #0008;box-shadow:0 0 30px #ff6fae55,inset 0 0 24px #6fe3ff33}</style>
+<style>.awal .merek{translate:0 max(-6vh,-37px)}</style>
+<style>
+.awal .merek{padding:8px 16px;font-size:clamp(22px,4vw,36px);transition:translate .8s ease,opacity .8s}
+.awal .merek.naik{translate:0 -250%;opacity:0}
+</style>
+<script>
+{
+  const papan=document.querySelector('.merek');
+  papan.setAttribute('aria-label','PLVDLA');
+  papan.textContent='';
+  [...'PLVDLA'].forEach((h,i)=>{
+    const x=document.createElement('span'); x.textContent=h; x.setAttribute('aria-hidden','true');
+    x.className=i<3?'kiri':'kanan'; x.style.transitionDelay=(i<3?i:5-i)*.08+'s'; papan.append(x);
+  });
+  // huruf keluar dulu, baru papan naik
+  const naik=()=>{
+    papan.classList.add('kosong');
+    setTimeout(()=>papan.classList.add('naik'),800);
+    setTimeout(turun,6800);
+  };
+  // papan turun dulu, baru huruf masuk
+  const turun=()=>{
+    papan.classList.remove('naik');
+    setTimeout(()=>papan.classList.remove('kosong'),900);
+    setTimeout(naik,30900);
+  };
+  // saat masuk: tunggu loading 4,2 detik + 5 detik, lalu turun
+  papan.classList.add('kosong','naik');
+  setTimeout(turun,9200);
+}
+</script>
+<style>
+.awal .merek{overflow:hidden}
+.merek span{display:inline-block;transition-property:transform,opacity;transition-duration:.55s;transition-timing-function:cubic-bezier(.3,1.4,.5,1)}
+.merek.kosong .kiri{transform:translateX(-45vw) rotate(-180deg);opacity:0}
+.merek.kosong .kanan{transform:translateX(45vw) rotate(180deg);opacity:0}
+</style>
+<style>
+.awal #tautan{margin:0 auto}
+.awal #tautan[hidden]{display:none}
+#tautan .nama{min-width:0;overflow-wrap:anywhere}
+#tautan>span:first-child.logo{text-shadow:none;font-size:22px;background:linear-gradient(135deg,var(--cyan),#8b3fd1)}
+#tautan .ikuti{background:var(--cyan);color:#08223a}
+</style>
+<script>
+{
+  async function muatTautan(){
+    try{
+      const r=await fetch(FIREBASE.db+'/tautan.json',{cache:'no-store'});
+      if(!r.ok) return;
+      const d=await r.json(), a=$('tautan'), sah=/^https?:\/\//i.test(d?.url||'');
+      a.hidden=!sah;
+      if(sah){a.href=d.url;a.querySelector('strong').textContent=d.nama}
+    }catch{}
+  }
+  if(window.FIREBASE?.db){muatTautan();setInterval(muatTautan,10000)}
+}
+</script>
+<style>
+#obrolan.blok>#badan{display:none}
+#obrolan.blok::after{content:"⛔ Akun kamu diblokir admin dari Messenger";margin:auto;padding:24px;text-align:center;font-weight:800;color:#ff8aa5}
+</style>
 </body>
 </html>
