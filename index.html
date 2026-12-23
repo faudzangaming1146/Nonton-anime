@@ -746,6 +746,13 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
       $('ket').textContent='';
     }catch{$('ket').textContent='Gambar gagal terkirim. Cek file dan Rules.'}
   };
+  setInterval(()=>{
+    const tutup=!lawan&&window.ditutup?.('chat');
+    for(const id of ['tulis','krm','kfoto']) $(id).disabled=!!tutup;
+    $('kolom').classList.toggle('hilang',!!tutup);
+    if(tutup) $('lihat').hidden=true;
+    $('tulis').placeholder=tutup?'Obrolan bersama ditutup sementara oleh admin':'Tulis pesan';
+  },500);
   $('google').onclick=()=>fb?.U.signInWithPopup(fb.auth,new fb.U.GoogleAuthProvider()).catch(e=>$('eg').textContent='Login gagal: '+e.code);
   $('simpan').onclick=async()=>{
     const nama=$('nm').value.trim();
@@ -835,5 +842,45 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
   addEventListener('hashchange',()=>penuh(false));
 }
 </script>
+<style>
+#tutupan{position:fixed;inset:0;z-index:55;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:24px;background:radial-gradient(circle,#4a2070,#0d0a1f 70%)}
+#tutupan[hidden]{display:none}
+#tutupan b{font-size:70px}
+</style>
+<div id="tutupan" role="alert" hidden><b aria-hidden="true">🚧</b><h2 id="tjudul"></h2><div id="tsisa"></div><button id="tmenu">Kembali ke menu</button></div>
+<script>
+{
+  let data={}, sedang=false;
+  window.ditutup=n=>data?.[n]===-1||data?.[n]>Date.now();
+  function cek(){
+    const n={'#anime':'video','#lagu':'lagu'}[location.hash], t=!!n&&window.ditutup(n);
+    $('tutupan').hidden=!t;
+    if(t){
+      $('tjudul').textContent=`Pemutar ${n} sedang ditutup admin`;
+      $('tsisa').textContent=data[n]>0?`Dibuka lagi dalam ${Math.ceil((data[n]-Date.now())/60000)} menit`:'Tunggu sampai dibuka lagi.';
+      if(!$('tutupfs').hidden) $('tutupfs').click();
+      player.removeAttribute('src'); audio.pause();
+    } else if(sedang) pindah();
+    sedang=t;
+  }
+  $('tmenu').onclick=()=>location.hash='';
+  addEventListener('hashchange',cek);
+  if(window.FIREBASE?.db){
+    const es=new EventSource(FIREBASE.db+'/kontrol.json');
+    const terima=e=>{
+      const {path,data:d}=JSON.parse(e.data);
+      if(path==='/') data=e.type==='put'?d||{}:{...data,...d};
+      else data={...data,[path.slice(1)]:d};
+      cek();
+    };
+    es.addEventListener('put',terima); es.addEventListener('patch',terima);
+    setInterval(cek,1000);
+  }
+}
+</script>
+<style>
+#kolom.hilang>#isichat,#kolom.hilang>.baris2,#kolom.hilang>#ket{display:none}
+#kolom.hilang::after{content:"🚧 Obrolan bersama sedang ditutup admin";margin:auto;padding:24px;text-align:center;color:var(--mute);font-weight:700}
+</style>
 </body>
 </html>
