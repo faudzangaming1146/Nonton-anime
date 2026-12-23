@@ -42,6 +42,11 @@ select,textarea{font:inherit;padding:12px;border-radius:10px;border:1px solid #3
     <button id="kirim">Kirim pesan</button>
     <button id="hapus">Hilangkan pesan</button>
     <div id="info" aria-live="polite"></div>
+    <hr style="width:100%">
+    <strong>Pengguna Messenger</strong>
+    <button id="muatu">Muat daftar pengguna</button>
+    <div id="daftaru" style="display:grid;gap:8px;max-height:240px;overflow:auto"></div>
+    <button id="bersih">Hapus semua chat</button>
   </div>
 </main>
 <script src="firebase.js"></script>
@@ -89,6 +94,27 @@ $('kirim').onclick=()=>{
   siar({teks,sampai:lama>0?Date.now()+lama:0});
 };
 $('hapus').onclick=()=>siar(null);
+const rtdb=(path,opsi)=>fetch(FIREBASE.db+path+'.json?auth='+token,opsi);
+$('muatu').onclick=async()=>{
+  const k=$('daftaru'); k.textContent='Memuat…';
+  try{
+    const r=await rtdb('/users'); if(!r.ok) throw 0;
+    const data=await r.json()||{}; k.textContent=Object.keys(data).length?'':'Belum ada pengguna.';
+    for(const [uid,u] of Object.entries(data)){
+      const b=document.createElement('button');
+      b.textContent=u.izin?`${u.nama}: sudah diizinkan`:`Izinkan ${u.nama} ganti nama`;
+      b.disabled=!!u.izin;
+      b.onclick=async()=>{const x=await rtdb(`/users/${uid}/izin`,{method:'PUT',body:'true'});b.textContent=x.ok?`${u.nama}: sudah diizinkan`:'Ditolak';b.disabled=x.ok};
+      k.append(b);
+    }
+  }catch{k.textContent='Gagal memuat. Cek Rules atau masuk lagi.'}
+};
+let yakin=false;
+$('bersih').onclick=async()=>{
+  if(!yakin){yakin=true;$('bersih').textContent='Ketuk lagi untuk menghapus';return}
+  const r=await rtdb('/chat',{method:'DELETE'});
+  yakin=false; $('bersih').textContent=r.ok?'Chat sudah dihapus':'Ditolak';
+};
 $('buka').onclick=()=>simpan({terkunci:false,sampai:0,pesan:''});
 </script>
 </body>
