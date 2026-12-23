@@ -552,6 +552,21 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
 }
 </script>
 <style>
+#obrolan>*{width:min(1000px,100%)}
+#badan{flex:1;min-height:0;display:flex;gap:10px}
+#orang{width:230px;flex:none;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+#orang button{display:flex;flex:none;align-items:center;gap:10px;text-align:left;border-color:transparent}
+#orang button.aktif{background:var(--line);border-color:var(--pink)}
+#kolom{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.ava{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;background:#0006;font-size:20px}
+.ava img{width:100%;height:100%;object-fit:cover}
+.baris3{display:flex;gap:8px;align-items:flex-end;max-width:90%;align-self:flex-start}
+.baris3.saya{align-self:flex-end;flex-direction:row-reverse}
+.baris3 .bln{max-width:100%;min-width:0}
+#bawaan{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#bawaan button{font-size:26px}
+#file{width:100%;margin-top:6px}
+@media(max-width:600px){#badan{flex-direction:column}#orang{width:100%;flex-direction:row}}
 .pesanbtn{align-self:center;width:min(320px,100%);padding:12px;border:0;border-radius:999px;font-weight:800;background:linear-gradient(90deg,#8b3fd1,var(--pink));box-shadow:0 8px 24px #ff6fae66}
 #obrolan{display:flex;flex-direction:column;gap:10px;z-index:6}
 #obrolan[hidden]{display:none}
@@ -574,18 +589,21 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
 #ldb{width:min(320px,80vw);height:10px;accent-color:var(--pink)}
 </style>
 <section id="obrolan" class="layar" hidden>
-  <div class="baris2"><button id="kembali">Menu</button><button id="ubah" hidden>Ganti nama</button><button id="keluar" hidden>Keluar</button></div>
+  <div class="baris2"><button id="kembali">Menu</button><button id="ubah" hidden>Ganti nama</button><button id="ikon" hidden>Ikon saya</button><button id="keluar" hidden>Keluar</button></div>
+  <div id="badan"><aside id="orang" aria-label="Daftar pengguna"></aside><div id="kolom"><strong id="kepada"></strong>
   <div id="isichat" aria-live="polite"></div>
   <div id="ket" role="status"></div>
-  <div class="baris2"><input id="tulis" maxlength="300" placeholder="Tulis pesan" aria-label="Tulis pesan"><button id="krm">Kirim</button></div>
+  <div class="baris2"><input id="tulis" maxlength="300" placeholder="Tulis pesan" aria-label="Tulis pesan"><button id="krm">Kirim</button></div></div></div>
 </section>
 <div id="masukg" class="jendela" hidden><div><h2>Masuk dulu yuk</h2><p>Login untuk ikut mengobrol.</p><button id="google">Masuk dengan Google</button><div id="eg"></div><button id="batal">Kembali</button></div></div>
 <div id="jnama" class="jendela" hidden><div><h2>Pilih nama kamu</h2><p>Nama ini permanen, jadi pilih baik-baik.</p><input id="nm" maxlength="20" placeholder="3–20 huruf" aria-label="Nama"><button id="simpan">Simpan nama</button><div id="en"></div></div></div>
+<div id="jfoto" class="jendela" hidden><div><h2>Pilih ikon</h2><div id="bawaan"></div><label>Atau upload foto<input id="file" type="file" accept="image/*"></label><div id="ef"></div><button id="tutupf">Tutup</button></div></div>
 <div id="ld" hidden><div class="orbit" aria-hidden="true"><i></i><i></i><i></i>💬</div><div id="ldp">0%</div><progress id="ldb" max="100" value="0"></progress><div id="ldt"></div></div>
 <script>
 {
   const ADMIN_HASH='#chat';
-  let fb, saya=null, users={}, chat=[], lepas=[], lari;
+  let fb, saya=null, users={}, fotos={}, chat=[], lepas=[], henti, lawan=null, lari;
+  const jalur=()=>lawan?'dm/'+[saya.uid,lawan].sort().join('_'):'chat';
   const tampil=(id,ya)=>$(id).hidden=!ya;
 
   async function siap(){
@@ -596,21 +614,46 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
     fb={U,D,auth:U.getAuth(app),db:D.getDatabase(app)};
     U.onAuthStateChanged(fb.auth,akun);
   }
+  const galat=()=>$('ket').textContent='Akses ditolak. Cek Rules Firebase.';
   function akun(u){
-    lepas.forEach(f=>f()); lepas=[]; saya=u; users={}; chat=[];
+    lepas.forEach(f=>f()); lepas=[]; saya=u; users={}; fotos={}; lawan=null;
     if(u){
-      const {D,db}=fb, galat=()=>$('ket').textContent='Akses ditolak. Cek Rules Firebase.';
-      lepas.push(D.onValue(D.ref(db,'users'),s=>{users=s.val()||{};gambar();atur()},galat));
-      lepas.push(D.onValue(D.query(D.ref(db,'chat'),D.limitToLast(50)),s=>{chat=Object.values(s.val()||{});gambar()},galat));
+      const {D,db}=fb;
+      lepas.push(D.onValue(D.ref(db,'users'),s=>{users=s.val()||{};daftar();gambar();atur()},galat));
+      lepas.push(D.onValue(D.ref(db,'foto'),s=>{fotos=s.val()||{};daftar();gambar()},galat));
     }
-    gambar(); atur();
+    dengar(); daftar(); atur();
+  }
+  function dengar(){
+    henti?.(); henti=null; chat=[]; $('ket').textContent=''; gambar();
+    if(saya){const {D,db}=fb; henti=D.onValue(D.query(D.ref(db,jalur()),D.limitToLast(50)),s=>{chat=Object.values(s.val()||{});gambar()},galat)}
+  }
+  function ava(uid){
+    const e=document.createElement('span'), f=fotos[uid];
+    e.className='ava';
+    if(f?.startsWith('data:image/jpeg;base64,')){const i=new Image();i.src=f;i.alt='';e.append(i)}
+    else e.textContent=f?f.slice(0,4):'🙂';
+    return e;
+  }
+  function daftar(){
+    const k=$('orang'); k.textContent='';
+    const isi=[[null,'Obrolan bersama'],...Object.entries(users).filter(([id])=>id!==saya?.uid).map(([id,u])=>[id,u.nama])];
+    for(const [id,nama] of isi){
+      const b=document.createElement('button'), t=document.createElement('span');
+      t.textContent=nama; b.className=id===lawan?'aktif':'';
+      let a; if(id) a=ava(id); else {a=document.createElement('span');a.className='ava';a.textContent='👥'}
+      b.append(a,t);
+      b.onclick=()=>{lawan=id;daftar();dengar()};
+      k.append(b);
+    }
+    $('kepada').textContent=lawan?'Chat pribadi dengan '+(users[lawan]?.nama||'Pengguna'):'Obrolan bersama';
   }
   function atur(){
     const aktif=location.hash===ADMIN_HASH&&$('ld').hidden, aku=saya&&users[saya.uid];
     tampil('masukg',aktif&&!saya);
     if(!aku) tampil('jnama',aktif&&!!saya);
     else if(!aku.izin) tampil('jnama',false);
-    tampil('ubah',!!aku?.izin); tampil('keluar',!!saya);
+    tampil('ubah',!!aku?.izin); tampil('ikon',!!aku); if(!aktif||!saya) tampil('jfoto',false); tampil('keluar',!!saya);
     if(!aktif) tampil('jnama',false);
   }
   function gambar(){
@@ -619,7 +662,10 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
       const d=document.createElement('div'), b=document.createElement('b');
       d.className='bln'+(m.uid===saya?.uid?' saya':'');
       b.textContent=users[m.uid]?.nama||'Pengguna';
-      d.append(b,m.teks); k.append(d);
+      d.append(b,m.teks);
+      const r=document.createElement('div');
+      r.className='baris3'+(m.uid===saya?.uid?' saya':'');
+      r.append(ava(m.uid),d); k.append(r);
     }
     k.scrollTop=k.scrollHeight;
   }
@@ -643,9 +689,28 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
     const teks=$('tulis').value.trim();
     if(!teks||!saya||!users[saya.uid]) return;
     const {D,db}=fb;
-    try{await D.push(D.ref(db,'chat'),{uid:saya.uid,teks,waktu:D.serverTimestamp()});$('tulis').value='';$('ket').textContent=''}
+    try{await D.push(D.ref(db,jalur()),{uid:saya.uid,teks,waktu:D.serverTimestamp()});$('tulis').value='';$('ket').textContent=''}
     catch{$('ket').textContent='Pesan gagal terkirim.'}
   }
+  async function pasang(v){
+    try{await fb.D.set(fb.D.ref(fb.db,'foto/'+saya.uid),v);tampil('jfoto',false);$('ef').textContent=''}
+    catch{$('ef').textContent='Gagal menyimpan ikon. Cek Rules.'}
+  }
+  for(const e of ['🙂','😎','🐱','🦊','🐼','🐉','⚔️','🌸','🔥','👑','🎧','👻']){
+    const b=document.createElement('button'); b.textContent=e; b.onclick=()=>pasang(e); $('bawaan').append(b);
+  }
+  $('file').onchange=async e=>{
+    const f=e.target.files[0]; e.target.value='';
+    if(!f) return;
+    try{
+      const g=await createImageBitmap(f), c=document.createElement('canvas'), z=Math.min(g.width,g.height);
+      c.width=c.height=96;
+      c.getContext('2d').drawImage(g,(g.width-z)/2,(g.height-z)/2,z,z,0,0,96,96);
+      pasang(c.toDataURL('image/jpeg',.8));
+    }catch{$('ef').textContent='File itu bukan gambar yang bisa dibaca.'}
+  };
+  $('ikon').onclick=()=>tampil('jfoto',true);
+  $('tutupf').onclick=()=>tampil('jfoto',false);
   $('google').onclick=()=>fb?.U.signInWithPopup(fb.auth,new fb.U.GoogleAuthProvider()).catch(e=>$('eg').textContent='Login gagal: '+e.code);
   $('simpan').onclick=async()=>{
     const nama=$('nm').value.trim();
