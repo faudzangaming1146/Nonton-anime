@@ -623,7 +623,7 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
     }
     k.scrollTop=k.scrollHeight;
   }
-  function buka(){
+  function bukaChat(){
     const aktif=location.hash===ADMIN_HASH;
     tampil('obrolan',aktif);
     cancelAnimationFrame(lari); tampil('ld',aktif);
@@ -663,9 +663,10 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
   b.className='pesanbtn'; b.textContent='💬 Messenger';
   b.onclick=()=>location.hash='chat';
   document.querySelector('.apps').after(b);
-  addEventListener('hashchange',buka);
-  buka();
+  addEventListener('hashchange',bukaChat);
+  bukaChat();
 }
 </script>
+<style>.os{scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}</style>
 </body>
 </html>
