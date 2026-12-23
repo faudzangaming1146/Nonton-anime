@@ -590,10 +590,11 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
 </style>
 <section id="obrolan" class="layar" hidden>
   <div class="baris2"><button id="kembali">Menu</button><button id="ubah" hidden>Ganti nama</button><button id="ikon" hidden>Ikon saya</button><button id="keluar" hidden>Keluar</button></div>
+  <div id="akunku" hidden></div>
   <div id="badan"><aside id="orang" aria-label="Daftar pengguna"></aside><div id="kolom"><strong id="kepada"></strong>
   <div id="isichat" aria-live="polite"></div>
   <div id="ket" role="status"></div>
-  <div class="baris2"><input id="tulis" maxlength="300" placeholder="Tulis pesan" aria-label="Tulis pesan"><button id="krm">Kirim</button></div></div></div>
+  <div class="baris2"><label class="foto" title="Kirim gambar">📷<input id="kfoto" type="file" accept="image/*" hidden></label><input id="tulis" maxlength="300" placeholder="Tulis pesan" aria-label="Tulis pesan"><button id="krm">Kirim</button></div></div></div>
 </section>
 <div id="masukg" class="jendela" hidden><div><h2>Masuk dulu yuk</h2><p>Login untuk ikut mengobrol.</p><button id="google">Masuk dengan Google</button><div id="eg"></div><button id="batal">Kembali</button></div></div>
 <div id="jnama" class="jendela" hidden><div><h2>Pilih nama kamu</h2><p>Nama ini permanen, jadi pilih baik-baik.</p><input id="nm" maxlength="20" placeholder="3–20 huruf" aria-label="Nama"><button id="simpan">Simpan nama</button><div id="en"></div></div></div>
@@ -635,7 +636,17 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
     else e.textContent=f?f.slice(0,4):'🙂';
     return e;
   }
+  function kartu(){
+    const k=$('akunku'), u=saya&&users[saya.uid];
+    k.textContent=''; k.hidden=!u;
+    if(!u) return;
+    const d=document.createElement('div'), n=document.createElement('strong'), e=document.createElement('small'), st=document.createElement('small');
+    n.textContent=u.nama; e.textContent=saya.email||'';
+    st.textContent=u.izin?'● Online, boleh ganti nama sekali':'● Online, nama permanen';
+    st.className='status'; d.append(n,e,st); k.append(ava(saya.uid),d);
+  }
   function daftar(){
+    kartu();
     const k=$('orang'); k.textContent='';
     const isi=[[null,'Obrolan bersama'],...Object.entries(users).filter(([id])=>id!==saya?.uid).map(([id,u])=>[id,u.nama])];
     for(const [id,nama] of isi){
@@ -662,7 +673,13 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
       const d=document.createElement('div'), b=document.createElement('b');
       d.className='bln'+(m.uid===saya?.uid?' saya':'');
       b.textContent=users[m.uid]?.nama||'Pengguna';
-      d.append(b,m.teks);
+      if(m.gambar?.startsWith('data:image/jpeg;base64,')){
+        const i=new Image(); i.src=m.gambar; i.alt='Gambar kiriman'; i.className='kiriman';
+        i.onload=()=>k.scrollTop=k.scrollHeight;
+        i.onclick=()=>{$('besar').src=m.gambar;$('lihat').hidden=false};
+        d.append(b,i);
+      } else d.append(b,m.teks);
+      if(m.waktu){const w=document.createElement('time');w.textContent=new Date(m.waktu).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});d.append(w)}
       const r=document.createElement('div');
       r.className='baris3'+(m.uid===saya?.uid?' saya':'');
       r.append(ava(m.uid),d); k.append(r);
@@ -711,6 +728,24 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
   };
   $('ikon').onclick=()=>tampil('jfoto',true);
   $('tutupf').onclick=()=>tampil('jfoto',false);
+  $('kfoto').onchange=async e=>{
+    const f=e.target.files[0]; e.target.value='';
+    if(!f||!saya||!users[saya.uid]) return;
+    const tujuan=jalur(); $('ket').textContent='Mengirim gambar…';
+    try{
+      const g=await createImageBitmap(f), c=document.createElement('canvas');
+      let sisi=900, mutu=.75, data;
+      do{
+        const z=Math.min(1,sisi/Math.max(g.width,g.height));
+        c.width=g.width*z; c.height=g.height*z;
+        const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(g,0,0,c.width,c.height);
+        data=c.toDataURL('image/jpeg',mutu); sisi*=.8; mutu=Math.max(.5,mutu-.08);
+      }while(data.length>180000);
+      const {D,db}=fb;
+      await D.push(D.ref(db,tujuan),{uid:saya.uid,teks:'📷 Gambar',gambar:data,waktu:D.serverTimestamp()});
+      $('ket').textContent='';
+    }catch{$('ket').textContent='Gambar gagal terkirim. Cek file dan Rules.'}
+  };
   $('google').onclick=()=>fb?.U.signInWithPopup(fb.auth,new fb.U.GoogleAuthProvider()).catch(e=>$('eg').textContent='Login gagal: '+e.code);
   $('simpan').onclick=async()=>{
     const nama=$('nm').value.trim();
@@ -733,5 +768,72 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
 }
 </script>
 <style>.os{scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}</style>
+<style>
+#obrolan{background:radial-gradient(circle at 0 0,#5a2670,transparent 45%),radial-gradient(circle at 100% 100%,#14567a,transparent 45%),#120e28}
+#obrolan button{border-radius:999px;font-weight:700}
+#orang,#kolom{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:22px;backdrop-filter:blur(14px);box-shadow:0 14px 40px #0006}
+#kolom{padding:10px;gap:10px}
+#orang button{border-radius:16px!important;background:transparent;transition:background .2s,transform .2s}
+#orang button:hover{background:#ffffff14;transform:translateX(3px)}
+#orang button.aktif{background:linear-gradient(90deg,#ff6fae55,#8b3fd133);border-color:#ff6fae88}
+#kepada{padding:6px 10px 12px;border-bottom:1px solid #ffffff1f;font-size:17px}
+#isichat{background:radial-gradient(#ffffff12 1px,transparent 1px) 0 0/22px 22px;gap:10px;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
+#isichat:empty::after{content:"Belum ada pesan. Sapa duluan! 👋";margin:auto;color:var(--mute);text-align:center}
+.ava{width:40px;height:40px;border:2px solid #ffffff44}
+.bln{padding:9px 14px;border-radius:18px 18px 18px 4px;background:#342b63;box-shadow:0 4px 12px #0005}
+.bln.saya,.baris3.saya .bln{border-radius:18px 18px 4px 18px;background:linear-gradient(135deg,#8b3fd1,#e0559a)}
+.baris3.saya .bln b{color:#ffe3f1}
+.bln time{display:block;text-align:right;font-size:10px;opacity:.7;margin-top:2px}
+#tulis{border-radius:999px;padding:12px 20px;background:#0005}
+#tulis:focus{border-color:var(--pink);box-shadow:0 0 14px #ff6fae66}
+#krm{background:linear-gradient(135deg,var(--pink),#8b3fd1);border:0;padding:0 24px}
+@media(max-width:600px){#orang button:hover{transform:none}#orang button{flex-direction:column;gap:3px;font-size:11px}}
+</style>
+<style>
+#akunku{display:flex;align-items:center;gap:14px;padding:10px 16px;border-radius:20px;background:linear-gradient(90deg,#ff6fae33,#6fe3ff1f);border:1px solid #ffffff2a}
+#akunku[hidden]{display:none}
+#akunku .ava{width:52px;height:52px;font-size:28px;border-color:var(--pink)}
+#akunku div{min-width:0;line-height:1.35;overflow-wrap:anywhere}
+#akunku .status{color:#7ee7a6;font-size:12px}
+</style>
+<style>
+.foto{display:grid;place-items:center;flex:none;width:46px;border-radius:50%;background:#ffffff14;cursor:pointer;font-size:22px}
+.kiriman{display:block;max-width:min(260px,100%);max-height:260px;border-radius:12px;cursor:zoom-in;margin:4px 0}
+#lihat{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#000e;padding:16px}
+#lihat[hidden]{display:none}
+#besar{max-width:100%;max-height:100%;object-fit:contain}
+#lihat button,#tutupfs{position:fixed;top:12px;right:12px;z-index:61;background:#000b;border-radius:999px}
+#tutupfs[hidden]{display:none}
+#player.penuh{position:fixed!important;inset:0!important;z-index:50!important;width:100vw!important;height:100dvh!important;aspect-ratio:auto!important;border-radius:0!important;box-shadow:none!important;animation:none;background:#000}
+@media(max-width:800px){
+  .wrap header{gap:8px}
+  .wrap header button{flex:1}
+  .wrap header>div{width:100%}
+  main{display:flex!important;flex-direction:column;align-items:stretch}
+  main section{display:block!important}
+  #player{position:static!important;display:block;width:100%;height:auto!important;aspect-ratio:16/9!important}
+  .ctrl{display:grid;grid-template-columns:1fr 1fr}
+  .ctrl #fs{grid-column:1/-1}
+}
+</style>
+<div id="lihat" hidden><img id="besar" alt="Gambar diperbesar"><button>Tutup</button></div>
+<button id="tutupfs" hidden>✕ Keluar</button>
+<script>
+{
+  $('lihat').onclick=()=>$('lihat').hidden=true;
+  addEventListener('hashchange',()=>$('lihat').hidden=true);
+  const fs=document.createElement('button'); fs.id='fs'; fs.textContent='⛶ Layar penuh';
+  document.querySelector('.ctrl').append(fs);
+  function penuh(ya){
+    player.classList.toggle('penuh',ya); $('tutupfs').hidden=!ya;
+    if(ya) document.documentElement.requestFullscreen?.().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{});
+    else if(document.fullscreenElement) document.exitFullscreen();
+  }
+  fs.onclick=()=>penuh(true);
+  $('tutupfs').onclick=()=>penuh(false);
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement) penuh(false)});
+  addEventListener('hashchange',()=>penuh(false));
+}
+</script>
 </body>
 </html>
