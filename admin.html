@@ -113,6 +113,7 @@ let yakin=false;
 $('bersih').onclick=async()=>{
   if(!yakin){yakin=true;$('bersih').textContent='Ketuk lagi untuk menghapus';return}
   const r=await rtdb('/chat',{method:'DELETE'});
+  await rtdb('/dm',{method:'DELETE'});
   yakin=false; $('bersih').textContent=r.ok?'Chat sudah dihapus':'Ditolak';
 };
 $('buka').onclick=()=>simpan({terkunci:false,sampai:0,pesan:''});
