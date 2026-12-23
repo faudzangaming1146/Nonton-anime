@@ -1,1061 +1,226 @@
 <!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nonton Anime</title>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Nonton Anime</title>
 <style>
-:root{--bg:#171231;--panel:#231c47;--line:#3a3168;--text:#f4f1ff;--mute:#aaa1d4;--pink:#ff6fae;--cyan:#6fe3ff}
-*{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif;padding:16px}
-.wrap{max-width:1150px;margin:auto}
-header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
-h1{font-size:28px;font-weight:900;letter-spacing:-.02em}
-button,input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 14px}
-button{cursor:pointer}
-button:hover{border-color:var(--pink)}
-:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
-#player{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;border:2px solid var(--pink);box-shadow:8px 8px 0 var(--line)}
-#judul{font-size:20px;margin:18px 0 10px;overflow-wrap:anywhere}
-.ctrl{display:flex;gap:8px;flex-wrap:wrap}
-aside{background:var(--panel);border-radius:12px;padding:12px}
-#cari{width:100%;background:var(--bg);margin-bottom:8px}
-#daftar{list-style:none;padding:0;max-height:65vh;overflow:auto}
-#daftar button{width:100%;text-align:left;border-color:transparent;margin-bottom:4px;overflow-wrap:anywhere}
-#daftar button.aktif{background:var(--line);border-left:4px solid var(--pink)}
-summary{cursor:pointer;font-weight:800;padding:8px 4px;text-transform:capitalize}
-#daftar h3{font-size:13px;color:var(--cyan);margin:8px 4px}
-small{display:block;color:var(--mute)}
-.baru{color:var(--cyan);font-weight:700}
-#status{color:var(--mute);font-size:13px}
-@media(max-width:800px){main{grid-template-columns:1fr}}
-</style>
-</head>
-<body>
-<div class="wrap">
-<header>
-  <div><h1>VIDEO</h1><div id="status" aria-live="polite">Memuat daftar video…</div></div>
-  <button onclick="location.hash=''">Menu utama</button>
-  <button id="refresh">Segarkan daftar</button>
-</header>
-<main>
-  <section>
-    <iframe id="player" title="Pemutar video" allow="autoplay; fullscreen" allowfullscreen></iframe>
-    <h2 id="judul">Pilih video untuk diputar</h2>
-    <div class="ctrl">
-      <button id="prev">Sebelumnya</button>
-      <button id="next">Berikutnya</button>
-    </div>
-    <p class="kredit">Dibuat oleh fams dan Claude™</p>
-  </section>
-  <aside>
-    <input id="cari" type="search" placeholder="Cari judul" aria-label="Cari judul">
-    <ul id="daftar"></ul>
-  </aside>
-</main>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:20px;background:radial-gradient(circle at 10% 0,#4a2466,#171231 55%);color:#f4f1ff;font:14px/1.5 system-ui,sans-serif}
+.luar{max-width:1120px;margin:auto}
+h1{margin:0;font-size:26px}h2{margin:0;font-size:16px}
+input,select,textarea,button{font:inherit;color:inherit;padding:10px 12px;border-radius:10px;border:1px solid #3a3168;background:#171231;width:100%}
+button{cursor:pointer;font-weight:700;background:#8b3fd1;border:0}
+button:disabled{opacity:.5}
+#kunci,#hapus,#bersih{background:#d9365f}#buka{background:#14855c}
+.kartu,#masuk{padding:18px;border-radius:18px;background:#231c47;border:1px solid #ffffff1f;display:grid;gap:10px;align-content:start}
+#masuk{max-width:380px;margin:30px auto}
+#panel{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start;margin-top:14px}
+.utama{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+aside{position:sticky;top:20px}
+.baris{display:flex;gap:8px}
+.item{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;border-left:4px solid #3ddc97;background:#171231}
+.item.tutup{border-color:#ff5c7c;background:#3d1836}
+.item small{display:block;color:#aaa1d4}
+#riwayat{max-height:220px;overflow:auto;font-size:12px;color:#c9c1ee;display:grid;gap:4px}
+[hidden]{display:none!important}
+@media(max-width:800px){#panel{grid-template-columns:1fr}aside{position:static;order:-1}}
+</style></head><body>
+<div class="luar">
+<h1>Panel Admin</h1>
+<div id="status" aria-live="polite">Silakan masuk.</div>
+<form id="masuk">
+  <input id="email" type="email" placeholder="Email admin" autocomplete="username" required>
+  <input id="sandi" type="password" placeholder="Kata sandi" autocomplete="current-password" required>
+  <button>Masuk</button>
+</form>
+<div id="panel" hidden>
+  <div class="utama">
+    <section class="kartu"><h2>🔒 Tutup seluruh web</h2>
+      <input id="pesan" maxlength="150" placeholder="Alasan ditutup">
+      <div class="baris"><input id="lama" type="number" min="1" placeholder="Durasi" aria-label="Durasi"><select id="satuan" aria-label="Satuan"><option value="60000">menit</option><option value="3600000">jam</option><option value="86400000">hari</option></select></div>
+      <label>Atau sampai tanggal<input id="sampai" type="datetime-local"></label>
+      <div class="baris"><button id="kunci">Kunci web</button><button id="buka">Buka web</button></div></section>
+    <section class="kartu"><h2>🎛️ Player dan obrolan</h2>
+      <input id="menit" type="number" min="1" placeholder="Menit (kosong = sampai dibuka)" aria-label="Menit">
+      <div id="kontrol" style="display:grid;gap:8px"></div><div id="infok" aria-live="polite"></div></section>
+    <section class="kartu"><h2>📢 Pesan mengambang</h2>
+      <textarea id="isi" rows="3" maxlength="300" placeholder="Tulis pesan"></textarea>
+      <div class="baris"><input id="tampil" type="number" min="1" placeholder="Lama tampil" aria-label="Lama tampil"><select id="satuan2" aria-label="Satuan"><option value="60000">menit</option><option value="3600000">jam</option><option value="86400000">hari</option></select></div>
+      <div class="baris"><button id="kirim">Kirim</button><button id="hapus">Hilangkan</button></div><div id="info" aria-live="polite"></div></section>
+    <section class="kartu"><h2>👥 Pengguna Messenger</h2>
+      <button id="muatu">Muat daftar pengguna</button>
+      <div id="daftaru" style="display:grid;gap:8px;max-height:220px;overflow:auto"></div>
+      <button id="bersih">Hapus semua chat</button></section>
+  <section class="kartu"><h2>🔗 Kartu link di menu utama</h2>
+      <input id="lnama" maxlength="40" placeholder="Nama, misalnya Grup WhatsApp" aria-label="Nama link">
+      <input id="lurl" type="url" placeholder="https://..." aria-label="Alamat link">
+      <div class="baris"><button id="lsimpan">Simpan</button><button id="lhapus">Hapus</button></div><div id="infol" aria-live="polite"></div></section>
 </div>
-<script src="kunci.js"></script>
-<script>
-const API_KEY=window.KUNCI||''; // diisi dari file kunci.js
-const FOLDER_VIDEO='1ahgqKtKcNPL8VVhSSg2sjQcLnm9RLOWN';
-const FOLDER_LAGU='15i9ue6gA4qCBTpE8BGllyQ6yj_HaEEWE';
-
-async function isiFolder(id,jenis){
-  if(!API_KEY) throw new Error('API key belum diisi di kunci.js.');
-  let hasil=[], token='';
-  do{
-    const q=new URLSearchParams({key:API_KEY,q:`'${id}' in parents and trashed=false`,fields:'nextPageToken,files(id,name,size,mimeType)',pageSize:1000,pageToken:token});
-    const r=await fetch('https://www.googleapis.com/drive/v3/files?'+q,{cache:'no-cache'});
-    if(!r.ok) throw new Error(`Google Drive menolak (kode ${r.status}). Cek API key dan akses folder.`);
-    const d=await r.json();
-    hasil=hasil.concat(d.files); token=d.nextPageToken||'';
-  }while(token);
-  return hasil.filter(f=>f.mimeType.startsWith(jenis));
-}
-
-const JEDA=90000; // GitHub membatasi 60 permintaan per jam tanpa login
-const $=id=>document.getElementById(id);
-const player=$('player');
-const buka=new Map();
-let videos=[], aktif=null, lama=null, baru=new Set(), sibuk=false, terakhir=0;
-
-const nama=f=>f.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ');
-
-function baca(file){
-  let t=file.replace(/\.[^.]+$/,'').replace(/\[[^\]]*\]|\([^)]*\)|\b\d{3,4}p\b/gi,' ').replace(/[_.\-]+/g,' ');
-  let season=1, batas=t.length;
-  const sm=t.match(/\b(?:season\s*|s)(\d{1,2})(?=e\d|\b)/i);
-  if(sm){season=+sm[1];batas=sm.index;t=t.slice(0,sm.index)+' '.repeat(sm[0].length)+t.slice(sm.index+sm[0].length)}
-  const em=t.match(/\b(?:episode|eps|ep|e)\s*(\d+)/i)||t.match(/(\d+)(?!.*\d)/);
-  const eps=em?+em[1]:0;
-  if(em) batas=Math.min(batas,em.index);
-  const judul=(t.slice(0,batas).trim()||t.trim()).replace(/\s+/g,' ');
-  return {judul,kunci:judul.toLowerCase(),season,eps};
-}
-
-async function muat(){
-  if(sibuk) return;
-  sibuk=true; terakhir=Date.now();
-  try{
-    videos=(await isiFolder(FOLDER_VIDEO,'video/'))
-      .map(f=>({...f,...baca(f.name)}))
-      .sort((a,b)=>a.kunci.localeCompare(b.kunci,'id',{numeric:true})||a.season-b.season||a.eps-b.eps||a.name.localeCompare(b.name));
-    if(lama) videos.forEach(v=>{if(!lama.has(v.name)) baru.add(v.name)});
-    lama=new Set(videos.map(v=>v.name));
-    tampil();
-    $('status').textContent=`${videos.length} video, diperbarui ${new Date().toLocaleTimeString('id-ID')}`;
-    if(!aktif&&videos.length) putar(videos[0],false);
-  }catch(e){
-    $('status').textContent=e.message;
-  }finally{sibuk=false}
-}
-
-function tampil(){
-  const q=$('cari').value.toLowerCase(), ul=$('daftar');
-  ul.textContent='';
-  const hasil=videos.filter(v=>v.name.toLowerCase().includes(q)||v.kunci.includes(q));
-  if(!hasil.length){
-    ul.textContent=videos.length?'Judul tidak ditemukan.':'Belum ada video. Upload video ke folder video di Drive.';
-    return;
-  }
-  const grup=new Map();
-  hasil.forEach(v=>{if(!grup.has(v.kunci))grup.set(v.kunci,[]);grup.get(v.kunci).push(v)});
-  const kini=videos.find(v=>v.name===aktif)?.kunci;
-  for(const [kunci,isi] of grup){
-    const li=document.createElement('li'), d=document.createElement('details'), sum=document.createElement('summary');
-    d.open=!!q||grup.size===1||(buka.get(kunci)??kunci===kini);
-    sum.textContent=`${isi[0].judul} (${isi.length} video)`;
-    sum.onclick=()=>buka.set(kunci,!d.open);
-    d.append(sum);
-    let season=0;
-    for(const v of isi){
-      if(v.season!==season){season=v.season;const h=document.createElement('h3');h.textContent='Season '+season;d.append(h)}
-      const b=document.createElement('button'), info=document.createElement('small');
-      b.textContent=v.eps?'Episode '+v.eps:nama(v.name);
-      b.className=v.name===aktif?'aktif':'';
-      info.textContent=(v.size/1048576).toFixed(1)+' MB';
-      if(baru.has(v.name)){info.textContent+=', baru';info.className='baru'}
-      b.append(info);
-      b.onclick=()=>putar(v,true);
-      d.append(b);
-    }
-    li.append(d); ul.append(li);
-  }
-}
-
-function putar(v,mulai){
-  aktif=v.name; baru.delete(v.name);
-  player.src=`https://drive.google.com/file/d/${v.id}/preview`;
-  $('judul').textContent=`${v.judul}, Season ${v.season}`+(v.eps?`, Episode ${v.eps}`:'');
-  tampil();
-}
-
-function geser(n){
-  const i=videos.findIndex(v=>v.name===aktif), tujuan=videos[i+n];
-  if(tujuan&&tujuan.kunci===videos[i]?.kunci) putar(tujuan,true);
-}
-
-// pindah hanya di dalam playlist yang sama
-$('prev').onclick=()=>geser(-1);
-$('next').onclick=()=>geser(1);
-$('cari').oninput=tampil;
-$('refresh').onclick=muat;
-setInterval(()=>{if(!document.hidden&&location.hash==='#anime') muat()},JEDA);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-terakhir>JEDA) muat()});
-muat();
-</script>
-<style>
-#intro{position:fixed;inset:0;z-index:10;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:22px;cursor:pointer;transition:opacity .6s,visibility .6s}
-#intro.selesai{opacity:0;visibility:hidden}
-.putar{width:84px;height:84px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--pink);border-right-color:var(--cyan);animation:muter .9s linear infinite}
-.bar{width:220px;height:6px;border-radius:6px;background:var(--line);overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--cyan));animation:isi 2.2s ease-in-out forwards}
-.fams{display:flex;font:italic 900 52px/1.2 "Trebuchet MS",system-ui,sans-serif;white-space:pre}
-.fams span{opacity:0;color:var(--text);text-shadow:0 0 8px var(--pink),0 0 22px var(--pink),3px 3px 0 var(--cyan);animation:muncul .5s cubic-bezier(.2,1.8,.4,1) forwards;animation-delay:calc(2s + var(--i)*.12s)}
-@keyframes muter{to{transform:rotate(360deg)}}
-@keyframes isi{from{width:0}to{width:100%}}
-@keyframes muncul{from{opacity:0;transform:translateY(30px) scale(2)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.putar,.bar i{animation:none}.fams span{animation:none;opacity:1}}
-</style>
-<div id="intro">
-  <div class="putar"></div>
-  <div class="bar"><i></i></div>
-  <div class="fams" role="img" aria-label="by fams"><span style="--i:0">b</span><span style="--i:1">y</span><span style="--i:2"> </span><span style="--i:3">f</span><span style="--i:4">a</span><span style="--i:5">m</span><span style="--i:6">s</span></div>
+  <aside class="kartu"><h2>🔔 Pemberitahuan</h2>
+    <div id="notif" style="display:grid;gap:8px" aria-live="polite">Memuat…</div>
+    <h2>Riwayat</h2><div id="riwayat">Belum ada perubahan.</div></aside>
 </div>
-<script>
-const intro=document.getElementById('intro');
-const tutup=()=>{intro.classList.add('selesai');setTimeout(()=>intro.remove(),700)};
-intro.onclick=tutup;
-setTimeout(tutup,4200);
-</script>
-<style>
-.layar{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--bg);padding:20px}
-.layar[hidden]{display:none}
-#menu{display:grid;align-content:center;justify-items:center;gap:30px;text-align:center;background:radial-gradient(circle at 20% 20%,#4a2466,transparent 55%),radial-gradient(circle at 80% 80%,#17456b,transparent 55%),var(--bg)}
-#menu h2{font-size:clamp(28px,6vw,46px);line-height:1.2;font-weight:900}
-.pilihan{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;width:100%}
-.kartu{width:min(280px,100%);padding:32px 20px;border-radius:24px;border:2px solid var(--pink);box-shadow:8px 8px 0 var(--pink);font-size:22px;font-weight:800;transition:transform .2s}
-.kartu+.kartu{border-color:var(--cyan);box-shadow:8px 8px 0 var(--cyan)}
-.kartu:hover{transform:translate(-4px,-4px)}
-.kartu b{display:block;font-size:64px}
-.isi{max-width:600px;margin:auto;text-align:center}
-.piring{width:200px;height:200px;margin:24px auto;border-radius:50%;background:radial-gradient(circle,var(--pink) 0 18%,var(--cyan) 19% 22%,transparent 23%),repeating-radial-gradient(circle,#0b0818 0 3px,#2b2350 4px 6px);animation:muter 4s linear infinite paused}
-.main .piring{animation-play-state:running}
-#audio{width:100%;margin:14px 0}
-#lagu button.item{display:block;width:100%;text-align:left;margin-bottom:6px;overflow-wrap:anywhere}
-#lagu button.aktif{border-color:var(--cyan);background:var(--line)}
-@media(prefers-reduced-motion:reduce){.piring{animation:none}}
-</style>
-<nav id="menu" class="layar">
-  <div class="tablet">
-    <div class="os">
-      <div class="awal">
-      <div class="atas"><span id="jamkecil"></span><span aria-hidden="true">📶 🔋</span></div>
-      <div><div id="jam"></div><div id="tgl"></div></div>
-      <div class="apps">
-        <button onclick="location.hash='anime'"><b aria-hidden="true">🎬</b>VIDEO</button>
-        <button onclick="location.hash='lagu'"><b aria-hidden="true">🎧</b>Dengar Lagu</button>
-      </div>
-      <a class="tiktok" href="https://www.tiktok.com/@fams.r" target="_blank" rel="noopener"><span class="logo" aria-hidden="true">♪</span><span class="nama">TikTok<strong>@fams.r</strong></span><span class="ikuti">Ikuti</span></a>
-      <a class="tiktok" id="tautan" target="_blank" rel="noopener noreferrer" hidden><span class="logo" aria-hidden="true">🔗</span><span class="nama">Link<strong></strong></span><span class="ikuti">Buka</span></a>
-      <div class="home" aria-hidden="true"></div>
-      </div>
-      <div class="bawah">
-      <p class="tentang">Web ini tempat nonton anime dan dengar lagu dalam satu halaman.<br><strong>Dibuat oleh fams dan Claude™</strong></p>
-      <a class="tiktok wa" href="https://wa.me/6282315227030?text=Halo%20fams%2C%20aku%20mau%20request%20" target="_blank" rel="noopener"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4" height="6" rx="2"/><rect x="17.5" y="13" width="4" height="6" rx="2"/><path d="M19.5 19c0 2-2.5 2.5-6 2.5"/></svg></span><span class="nama">Request anime atau lagu<strong>0823-1522-7030</strong></span><span class="ikuti">Chat</span></a>
-      </div>
-    </div>
-  </div>
-</nav>
-<section id="lagu" class="layar" hidden>
-  <div class="isi">
-    <button onclick="location.hash=''">Kembali ke menu</button>
-    <div class="piring"></div>
-    <h2 id="jlagu">Pilih lagu</h2>
-    <audio id="audio" controls></audio>
-    <p class="kredit">Dibuat oleh fams dan Claude™</p>
-    <div id="slagu" aria-live="polite">Memuat lagu…</div>
-    <div id="dlagu"></div>
-  </div>
-</section>
-<script>
-const audio=$('audio');
-let lagu=[], ke=-1, waktuLagu=0;
-async function muatLagu(){
-  waktuLagu=Date.now();
-  try{
-    const data=await isiFolder(FOLDER_LAGU,'audio/');
-    const sekarang=lagu[ke]?.name;
-    lagu=data.sort((a,b)=>a.name.localeCompare(b.name,'id',{numeric:true}));
-    ke=lagu.findIndex(f=>f.name===sekarang);
-    $('slagu').textContent=lagu.length?lagu.length+' lagu':'Upload file MP3 ke folder lagu di Drive.';
-    daftarLagu();
-  }catch(e){$('slagu').textContent=e.message}
-}
-function daftarLagu(){
-  $('dlagu').textContent='';
-  lagu.forEach((f,i)=>{
-    const b=document.createElement('button');
-    b.className='item'+(i===ke?' aktif':'');
-    b.textContent=nama(f.name);
-    b.onclick=()=>putarLagu(i);
-    $('dlagu').append(b);
-  });
-}
-function putarLagu(i){
-  ke=i; audio.src=`https://www.googleapis.com/drive/v3/files/${lagu[i].id}?alt=media&key=${API_KEY}`; audio.play().catch(()=>{});
-  $('jlagu').textContent=nama(lagu[i].name); daftarLagu();
-}
-audio.onplay=()=>$('lagu').classList.add('main');
-audio.onpause=()=>$('lagu').classList.remove('main');
-audio.onended=()=>{if(lagu.length) putarLagu((ke+1)%lagu.length)};
-
-function pindah(){
-  const h=location.hash;
-  $('menu').hidden=h==='#anime'||h==='#lagu'||h==='#chat';
-  $('lagu').hidden=h!=='#lagu';
-  document.querySelector('.wrap').inert=h!=='#anime';
-  if(h!=='#anime') player.removeAttribute('src');
-  else if(aktif&&!player.getAttribute('src')){const v=videos.find(x=>x.name===aktif); if(v) putar(v);}
-  if(h!=='#lagu') audio.pause();
-  if(h==='#lagu'&&Date.now()-waktuLagu>JEDA) muatLagu();
-}
-addEventListener('hashchange',pindah);
-setInterval(()=>{if(!document.hidden&&location.hash==='#lagu') muatLagu()},JEDA);
-pindah();
-</script>
-<style>
-#menu[hidden]{display:none}
-#menu{display:grid;place-items:center;padding:14px;background:#0d0a1f}
-.tablet{width:min(900px,100%);height:min(600px,calc(100dvh - 28px));padding:16px;border-radius:36px;background:#05040a;border:2px solid #5b5478;box-shadow:0 24px 60px #000a}
-.os{height:100%;overflow:auto;border-radius:22px;padding:14px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;background:radial-gradient(circle at 15% 15%,#8a3a86,transparent 55%),radial-gradient(circle at 85% 85%,#1a6f94,transparent 60%),#231c47}
-.atas{display:flex;justify-content:space-between;font-size:13px}
-#jam{font-size:clamp(46px,11vw,82px);font-weight:200;line-height:1.1}
-.apps{display:flex;justify-content:center;gap:clamp(24px,8vw,70px)}
-.apps button{background:none;border:0;padding:4px;font-weight:600;text-shadow:0 1px 4px #000}
-.apps b{display:grid;place-items:center;width:92px;height:92px;margin:0 auto 8px;border-radius:24px;font-size:46px;background:linear-gradient(145deg,var(--pink),#8b3fd1);box-shadow:0 8px 18px #0006;transition:transform .15s}
-.apps button+button b{background:linear-gradient(145deg,var(--cyan),#2b63d9)}
-.apps button:hover b{transform:scale(1.08)}
-.apps button:active b{transform:scale(.92)}
-.home{width:130px;height:5px;border-radius:5px;background:#fff9;margin:auto auto 0}
-</style>
-<script>
-function jam(){
-  const d=new Date(), t=d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
-  $('jam').textContent=$('jamkecil').textContent=t;
-  $('tgl').textContent=d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
-}
-jam(); setInterval(jam,1000);
-</script>
-<style>
-#muatan{position:fixed;inset:0;z-index:8;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;padding:20px}
-#muatan[hidden]{display:none}
-#mikon{font-size:70px}
-#mjudul{font-size:clamp(30px,8vw,52px);font-weight:900;text-shadow:0 0 14px var(--pink),3px 3px 0 var(--cyan)}
-#muatan .bar i{animation-duration:1.6s}
-</style>
-<div id="muatan" role="status" hidden>
-  <div id="mikon" aria-hidden="true"></div>
-  <div id="mjudul"></div>
-  <div id="mteks"></div>
-  <div class="bar"><i></i></div>
 </div>
-<script>
-const HALAMAN={
-  '#anime':['🎬','VIDEO','Menyiapkan episode untukmu…'],
-  '#lagu':['🎧','Dengar Lagu','Menyiapkan lagu untukmu…']
-};
-let timerMuat;
-addEventListener('hashchange',()=>{
-  const m=$('muatan'), h=HALAMAN[location.hash];
-  clearTimeout(timerMuat);
-  m.hidden=true;
-  if(!h) return;
-  [$('mikon').textContent,$('mjudul').textContent,$('mteks').textContent]=h;
-  void m.offsetWidth;
-  m.hidden=false;
-  timerMuat=setTimeout(()=>m.hidden=true,1700);
-});
-</script>
-<style>
-body{background:radial-gradient(circle at 0 0,#4a2466,transparent 45%),radial-gradient(circle at 100% 100%,#145070,transparent 45%),var(--bg);background-attachment:fixed;min-height:100dvh}
-#lagu{background:radial-gradient(circle at 15% 40%,#5a2670,transparent 50%),radial-gradient(circle at 90% 80%,#145070,transparent 50%),var(--bg)}
-h1{background:linear-gradient(90deg,var(--pink),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
-aside,#dlagu{background:#231c47cc;border:1px solid #fff2;border-radius:18px;backdrop-filter:blur(12px)}
-#player{border:0;border-radius:18px;box-shadow:0 0 0 2px var(--pink),0 0 40px #ff6fae55}
-@media(min-width:801px) and (min-height:500px){
-  body{height:100dvh;overflow:hidden}
-  .wrap{max-width:1500px;height:100%;display:flex;flex-direction:column}
-  main{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:minmax(0,1fr);align-items:stretch}
-  main section,aside{display:flex;flex-direction:column;min-height:0}
-  #player{flex:1;min-height:0;aspect-ratio:auto}
-  #judul{margin:10px 0}
-  #daftar{flex:1;min-height:0;max-height:none}
-  #cari{flex:none}
-  .isi{max-width:1100px;height:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto auto auto;column-gap:40px;justify-items:center}
-  .isi>button{grid-column:1;justify-self:start}
-  .piring{grid-column:1;width:min(340px,40vh);height:min(340px,40vh);align-self:center;margin:0;box-shadow:0 0 60px #ff6fae66}
-  #jlagu,#audio,#slagu{grid-column:1}
-  #dlagu{grid-column:2;grid-row:1/-1;width:100%;min-height:0;overflow:auto;padding:12px}
-}
-</style>
-<style>
-@media(max-width:800px),(max-height:499px){
-  body{padding:10px}
-  h1{font-size:22px}
-  button,input{min-height:44px}
-  main{grid-template-columns:minmax(0,1fr);gap:12px}
-  #daftar{max-height:none;overflow:visible}
-  .ctrl button{flex:1}
-  #judul{font-size:16px;margin:10px 0}
-  .layar{padding:12px}
-  .piring{width:150px;height:150px;margin:16px auto}
-  .tablet{padding:9px;border-radius:26px}
-  .apps b{width:76px;height:76px;font-size:38px}
-}
-@media(max-width:800px) and (min-height:600px){
-  #player{position:sticky;top:6px;z-index:2}
-  main section{display:contents}
-}
-</style>
-<style>
-#intro,#muatan{background:radial-gradient(circle at 50% 45%,#4a2070,#171231 60%,#08060f);overflow:hidden}
-#intro::before,#muatan::before{content:"";position:absolute;inset:-100px 0 0;background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 90px 70px,var(--cyan),transparent),radial-gradient(3px 3px at 60px 10px,var(--pink),transparent);background-size:100px 100px;opacity:.55;animation:bintang 3s linear infinite}
-#intro>*,#muatan>*{position:relative}
-.putar{width:130px;height:130px;box-shadow:0 0 30px #ff6fae88,inset 0 0 30px #6fe3ff55}
-.putar::before,.putar::after{content:"";position:absolute;inset:14px;border-radius:50%;border:4px solid transparent;border-top-color:var(--cyan);border-bottom-color:var(--pink);animation:muter .6s linear infinite reverse}
-.putar::after{inset:34px;animation:muter .4s linear infinite}
-.bar{width:min(300px,75vw);height:10px;box-shadow:0 0 16px #6fe3ff77}
-#persen{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
-#mikon{animation:lompat .7s ease-in-out infinite alternate;filter:drop-shadow(0 0 20px var(--cyan))}
-@keyframes bintang{to{transform:translateY(100px)}}
-@keyframes lompat{to{transform:translateY(-16px) scale(1.12)}}
-@media(prefers-reduced-motion:reduce){#intro::before,#muatan::before,#mikon,.putar::before,.putar::after{animation:none}}
-</style>
-<script>
-{
-  const bar=document.querySelector('#intro .bar');
-  if(bar){
-    const p=document.createElement('div'); p.id='persen'; bar.after(p);
-    const mulai=performance.now();
-    (function hitung(t){
-      const n=Math.min(100,Math.max(0,Math.round((t-mulai)/22)));
-      p.textContent=n+'%';
-      if(n<100) requestAnimationFrame(hitung);
-    })(mulai);
-  }
-}
-</script>
-<style>
-.os{background-size:200% 200%;background-image:linear-gradient(130deg,#4b1d6e,#231c47,#0f5a7a,#7a2560);animation:aurora 12s ease infinite alternate}
-#jam{text-shadow:0 0 24px var(--cyan)}
-#sapa{font-size:18px;font-weight:700}
-.apps button{padding:14px 18px;border-radius:26px;background:#ffffff14;border:1px solid #fff3;backdrop-filter:blur(8px)}
-.apps b{animation:apung 2.4s ease-in-out infinite alternate}
-.apps button+button b{animation-delay:-1.2s}
-#eq{display:flex;gap:5px;height:48px;align-items:flex-end;justify-content:center;margin:8px auto}
-#eq i{width:7px;height:100%;border-radius:4px;background:linear-gradient(var(--cyan),var(--pink));transform-origin:bottom;transform:scaleY(.15);animation:eq .7s ease-in-out infinite alternate paused}
-.main #eq i{animation-play-state:running}
-.main .piring{box-shadow:0 0 30px var(--pink),0 0 90px #6fe3ff88}
-#jlagu{text-shadow:0 0 16px var(--pink);overflow-wrap:anywhere}
-#lagu button.item,#daftar details button{transition:transform .15s,background .15s}
-#lagu button.item:hover,#daftar details button:hover{transform:translateX(5px);background:#ff6fae33}
-#lagu button.aktif,#daftar button.aktif{background:linear-gradient(90deg,#ff6fae66,#6fe3ff22)}
-.ctrl button{border-radius:30px;font-weight:700}
-.ctrl button:last-child{background:linear-gradient(90deg,var(--pink),#8b3fd1);border:0}
-#player{animation:nyala 3s ease-in-out infinite alternate}
-@keyframes aurora{to{background-position:100% 100%}}
-@keyframes apung{to{translate:0 -7px}}
-@keyframes eq{to{transform:scaleY(1)}}
-@keyframes nyala{from{box-shadow:0 0 0 2px var(--pink),0 0 25px #ff6fae66}to{box-shadow:0 0 0 2px var(--cyan),0 0 45px #6fe3ff77}}
-@media(min-width:801px) and (min-height:500px){.isi{grid-template-rows:auto minmax(0,1fr) auto auto auto auto}#eq{grid-column:1}.piring{width:min(300px,34vh);height:min(300px,34vh)}}
-@media(prefers-reduced-motion:reduce){.os,.apps b,#eq i,#player{animation:none}}
-</style>
-<script>
-{
-  const eq=document.createElement('div'); eq.id='eq'; eq.setAttribute('aria-hidden','true');
-  for(let i=0;i<19;i++){const b=document.createElement('i');b.style.animationDelay=-(i*7%11)/10+'s';eq.append(b)}
-  $('jlagu').before(eq);
-  const s=document.createElement('div'); s.id='sapa'; $('tgl').after(s);
-  const h=new Date().getHours();
-  s.textContent='Selamat '+(h<11?'pagi':h<15?'siang':h<18?'sore':'malam')+', mau ngapain hari ini?';
-}
-</script>
-<style>
-.kredit{text-align:center;margin-top:8px;font-weight:700;letter-spacing:.03em;color:var(--mute);text-shadow:0 0 10px var(--pink)}
-@media(min-width:801px) and (min-height:500px){.isi{grid-template-rows:auto minmax(0,1fr) auto auto auto auto auto}.isi>.kredit{grid-column:1}}
-</style>
-<style>
-.tiktok{align-self:center;display:flex;align-items:center;gap:14px;width:min(320px,100%);flex:none;justify-content:center;padding:10px 20px;border-radius:18px;color:var(--text);text-decoration:none;text-align:left;font-size:13px;background:#000a;border:1px solid #fff3;box-shadow:-4px 0 14px #25f4ee88,4px 0 14px #fe2c5588;transition:transform .15s}
-.tiktok strong{display:block;font-size:18px}
-.tiktok:hover{transform:scale(1.04)}
-.tiktok>span:first-child{font-size:28px}
-</style>
-<style>
-.tentang{text-align:center;font-size:13px;line-height:1.45;text-shadow:0 1px 4px #000}
-.tablet{height:min(700px,calc(100dvh - 28px))}
-.os{gap:10px}
-.os>*{flex:none}
-@media(max-height:760px){
-  #jam{font-size:44px}
-  #sapa{font-size:15px}
-  .apps b{width:64px;height:64px;font-size:32px;margin-bottom:4px}
-  .apps button{padding:8px 14px}
-  .tiktok{padding:6px 16px}
-}
-</style>
-<style>
-.os{display:block;scroll-snap-type:y mandatory}
-.awal{min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:10px;scroll-snap-align:start}
-.awal>*{flex:none}
-.petunjuk{text-align:center;font-size:12px;animation:apung 1s ease-in-out infinite alternate}
-.tentang{margin:0;padding:40px 10px 24px;scroll-snap-align:end;opacity:0;transform:translateY(30px);transition:opacity .6s,transform .6s}
-.tentang.tampak{opacity:1;transform:none}
-</style>
-<script>
-new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersecting),{threshold:.5}).observe(document.querySelector('.bawah'));
-</script>
-<style>
-.awal .tiktok{width:min(360px,100%);margin:auto auto -4px;translate:0 8px;padding:8px 8px 8px 10px;gap:12px;justify-content:flex-start;border-radius:999px;background:#ffffff1a;border:1px solid #fff4;box-shadow:0 10px 30px #0007,inset 0 1px 0 #fff3;backdrop-filter:blur(16px)}
-.tiktok>span:first-child.logo{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:#000;font-size:26px;text-shadow:-2px -1px 0 #25f4ee,2px 1px 0 #fe2c55}
-.tiktok .nama{flex:1;line-height:1.25;color:#ffffffcc}
-.tiktok .nama strong{color:#fff;font-size:17px}
-.ikuti{padding:8px 18px;border-radius:999px;font-weight:800;font-size:13px;background:#fe2c55;color:#fff}
-.awal .tiktok:hover{transform:translateY(-3px)}
-.awal .home{margin-top:8px}
-</style>
-<style>
-.awal .tiktok.wa{margin:auto auto 0;translate:0 8px}
-.awal .wa+.tiktok{margin-top:0}
-.tiktok.wa>span:first-child.logo{background:#25d366;text-shadow:none;font-size:22px}
-.wa .ikuti{background:#25d366;color:#05351a}
-</style>
-<style>
-.bawah{display:flex;flex-direction:column;align-items:center;gap:14px;padding:40px 4px 24px;scroll-snap-align:end;opacity:0;transform:translateY(30px);transition:opacity .6s,transform .6s}
-.bawah.tampak{opacity:1;transform:none}
-.bawah .tentang{opacity:1;transform:none;padding:0}
-.bawah .tiktok{width:min(360px,100%);gap:12px;justify-content:flex-start;padding:8px 8px 8px 10px;border-radius:999px;background:#ffffff1a;box-shadow:0 10px 30px #0007;margin:0}
-.bawah .tiktok.wa>span:first-child.logo{color:#05351a}
-.bawah .tiktok:hover{transform:translateY(-3px)}
-</style>
-<style>
-#gembok{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(circle,#4a2070,#08060f 70%)}
-#gembok[hidden]{display:none}
-#gembok b{font-size:80px}
-#gpesan{font-size:22px;font-weight:800;max-width:520px;overflow-wrap:anywhere}
-#gwaktu{font-size:34px;font-variant-numeric:tabular-nums;color:var(--cyan)}
-</style>
-<div id="gembok" role="alert" hidden><b aria-hidden="true">🔒</b><div id="gpesan"></div><div id="gwaktu"></div></div>
 <script src="firebase.js"></script>
 <script>
-{
-  let status=null, terkunci=false;
-  function cek(){
-    const sisa=status?.sampai?status.sampai-Date.now():0;
-    const kunci=!!status?.terkunci&&(!status.sampai||sisa>0);
-    $('gwaktu').textContent=kunci&&status.sampai?[sisa/3600000,sisa/60000%60,sisa/1000%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':'):'';
-    if(kunci) $('gpesan').textContent=status.pesan||'Web sedang dikunci admin.';
-    if(kunci===terkunci) return;
-    terkunci=kunci; $('gembok').hidden=!kunci;
-    if(kunci){player.removeAttribute('src');audio.pause()} else pindah();
-  }
-  if(window.FIREBASE?.db){
-    const es=new EventSource(FIREBASE.db+'/kunci.json');
-    es.addEventListener('put',e=>{status=JSON.parse(e.data).data;cek()});
-    setInterval(()=>{if(terkunci){player.removeAttribute('src');audio.pause()}cek()},1000);
-  }
-}
-</script>
-<style>
-#siaran{position:fixed;right:16px;bottom:16px;z-index:90;width:min(340px,calc(100vw - 32px));max-height:50vh;overflow:auto;padding:16px 18px;border-radius:20px;background:#231c47f2;border:1px solid var(--pink);box-shadow:0 12px 40px #000a,0 0 24px #ff6fae66;animation:muncul .5s}
-#siaran[hidden]{display:none}
-#steks{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
-#swaktu{font-size:12px;color:var(--cyan)}
-</style>
-<div id="siaran" role="status" hidden><strong>📢 Pesan dari admin</strong><div id="steks"></div><div id="swaktu"></div></div>
-<script>
-{
-  let data=null;
-  function cek(){
-    const sisa=data?.sampai?data.sampai-Date.now():0;
-    const ada=!!data?.teks&&(!data.sampai||sisa>0);
-    $('siaran').hidden=!ada;
-    if(!ada) return;
-    $('steks').textContent=data.teks;
-    const d=Math.ceil(sisa/1000);
-    $('swaktu').textContent=data.sampai?`Hilang dalam ${Math.floor(d/3600)} jam ${Math.floor(d/60)%60} menit ${d%60} detik`:'';
-  }
-  if(window.FIREBASE?.db){
-    new EventSource(FIREBASE.db+'/pesan.json').addEventListener('put',e=>{data=JSON.parse(e.data).data;cek()});
-    setInterval(cek,1000);
-  }
-}
-</script>
-<style>
-#obrolan>*{width:min(1000px,100%)}
-#badan{flex:1;min-height:0;display:flex;gap:10px}
-#orang{width:230px;flex:none;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
-#orang button{display:flex;flex:none;align-items:center;gap:10px;text-align:left;border-color:transparent}
-#orang button.aktif{background:var(--line);border-color:var(--pink)}
-#kolom{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-.ava{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;background:#0006;font-size:20px}
-.ava img{width:100%;height:100%;object-fit:cover}
-.baris3{display:flex;gap:8px;align-items:flex-end;max-width:90%;align-self:flex-start}
-.baris3.saya{align-self:flex-end;flex-direction:row-reverse}
-.baris3 .bln{max-width:100%;min-width:0}
-#bawaan{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-#bawaan button{font-size:26px}
-#file{width:100%;margin-top:6px}
-@media(max-width:600px){#badan{flex-direction:column}#orang{width:100%;flex-direction:row}}
-.pesanbtn{align-self:center;width:min(320px,100%);padding:12px;border:0;border-radius:999px;font-weight:800;background:linear-gradient(90deg,#8b3fd1,var(--pink));box-shadow:0 8px 24px #ff6fae66}
-#obrolan{display:flex;flex-direction:column;gap:10px;z-index:6}
-#obrolan[hidden]{display:none}
-#obrolan>*{width:min(640px,100%);margin:0 auto}
-#isichat{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;background:#231c47cc}
-.bln{align-self:flex-start;max-width:85%;padding:8px 12px;border-radius:14px;background:#3a3168;white-space:pre-wrap;overflow-wrap:anywhere}
-.bln.saya{align-self:flex-end;background:#8b3fd1}
-.bln b{display:block;font-size:12px;color:var(--cyan)}
-.baris2{display:flex;gap:8px}
-.baris2 input{flex:1;min-width:0}
-.jendela{position:fixed;inset:0;z-index:7;display:grid;place-items:center;padding:20px;background:#08060fcc}
-.jendela[hidden],#ld[hidden]{display:none}
-.jendela>div{width:min(360px,100%);display:grid;gap:12px;padding:24px;text-align:center;border-radius:24px;background:var(--panel);border:2px solid var(--pink);box-shadow:0 0 40px #ff6fae66;animation:muncul .5s}
-#ld{position:fixed;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(circle,#3b1668,#08060f 65%);text-align:center}
-.orbit{width:170px;height:170px;position:relative;display:grid;place-items:center;font-size:58px}
-.orbit i{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--pink);border-left-color:var(--cyan);filter:drop-shadow(0 0 8px var(--pink));animation:muter 1.4s linear infinite}
-.orbit i:nth-child(2){inset:18px;animation:muter 1s linear infinite reverse}
-.orbit i:nth-child(3){inset:36px;animation-duration:.7s}
-#ldp{font-size:44px;font-weight:900;text-shadow:0 0 18px var(--cyan);font-variant-numeric:tabular-nums}
-#ldb{width:min(320px,80vw);height:10px;accent-color:var(--pink)}
-</style>
-<section id="obrolan" class="layar" hidden>
-  <div class="baris2"><button id="kembali">Menu</button><button id="ubah" hidden>Ganti nama</button><button id="ikon" hidden>Ikon saya</button><button id="keluar" hidden>Keluar</button></div>
-  <div id="akunku" hidden></div>
-  <div id="badan"><aside id="orang" aria-label="Daftar pengguna"></aside><div id="kolom"><strong id="kepada"></strong>
-  <div id="isichat" aria-live="polite"></div>
-  <div id="ket" role="status"></div>
-  <div class="baris2"><label class="foto" title="Kirim gambar">📷<input id="kfoto" type="file" accept="image/*" hidden></label><input id="tulis" maxlength="300" placeholder="Tulis pesan" aria-label="Tulis pesan"><button id="krm">Kirim</button></div></div></div>
-</section>
-<div id="masukg" class="jendela" hidden><div><h2>Masuk dulu yuk</h2><p>Login untuk ikut mengobrol.</p><button id="google">Masuk dengan Google</button><div id="eg"></div><button id="batal">Kembali</button></div></div>
-<div id="jnama" class="jendela" hidden><div><h2>Pilih nama kamu</h2><p>Nama ini permanen, jadi pilih baik-baik.</p><input id="nm" maxlength="20" placeholder="3–20 huruf" aria-label="Nama"><button id="simpan">Simpan nama</button><div id="en"></div></div></div>
-<div id="jfoto" class="jendela" hidden><div><h2>Pilih ikon</h2><div id="bawaan"></div><label>Atau upload foto<input id="file" type="file" accept="image/*"></label><div id="ef"></div><button id="tutupf">Tutup</button></div></div>
-<div id="ld" hidden><div class="orbit" aria-hidden="true"><i></i><i></i><i></i>💬</div><div id="ldp">0%</div><progress id="ldb" max="100" value="0"></progress><div id="ldt"></div></div>
-<script>
-{
-  const ADMIN_HASH='#chat';
-  let fb, saya=null, users={}, fotos={}, chat=[], lepas=[], henti, lawan=null, lari;
-  const jalur=()=>lawan?'dm/'+[saya.uid,lawan].sort().join('_'):'chat';
-  const tampil=(id,ya)=>$(id).hidden=!ya;
+const $=id=>document.getElementById(id);
+let token='';
+const lapor=t=>$('status').textContent=t;
+const teks=d=>!d?.terkunci||(d.sampai&&d.sampai<Date.now())?'Web sedang TERBUKA':'Web TERKUNCI'+(d.sampai?' sampai '+new Date(d.sampai).toLocaleString('id-ID'):'');
 
-  async function siap(){
-    if(fb) return;
-    const v='https://www.gstatic.com/firebasejs/10.12.2/';
-    const [A,U,D]=await Promise.all(['app','auth','database'].map(n=>import(v+'firebase-'+n+'.js')));
-    const app=A.initializeApp({apiKey:FIREBASE.apiKey,authDomain:'anime-nonton.firebaseapp.com',projectId:'anime-nonton',databaseURL:FIREBASE.db});
-    fb={U,D,auth:U.getAuth(app),db:D.getDatabase(app)};
-    U.onAuthStateChanged(fb.auth,akun);
-  }
-  const galat=()=>$('ket').textContent='Akses ditolak. Cek Rules Firebase.';
-  function akun(u){
-    lepas.forEach(f=>f()); lepas=[]; $('obrolan').classList.remove('blok'); saya=u; users={}; fotos={}; lawan=null;
-    if(u){
-      const {D,db}=fb;
-      lepas.push(D.onValue(D.ref(db,'users'),s=>{users=s.val()||{};daftar();gambar();atur()},galat));
-      lepas.push(D.onValue(D.ref(db,'banned/'+u.uid),s=>{
-        const b=s.val()===true;
-        const berubah=b!==$('obrolan').classList.contains('blok');
-        $('obrolan').classList.toggle('blok',b);
-        if(b) $('lihat').hidden=true;
-        if(berubah) dengar();
-      },galat));
-      lepas.push(D.onValue(D.ref(db,'foto'),s=>{fotos=s.val()||{};daftar();gambar()},galat));
-    }
-    dengar(); daftar(); atur();
-  }
-  function dengar(){
-    henti?.(); henti=null; chat=[]; $('ket').textContent=''; gambar();
-    if(saya&&!$('obrolan').classList.contains('blok')){const {D,db}=fb; henti=D.onValue(D.query(D.ref(db,jalur()),D.limitToLast(50)),s=>{chat=Object.values(s.val()||{});gambar()},galat)}
-  }
-  function ava(uid){
-    const e=document.createElement('span'), f=fotos[uid];
-    e.className='ava';
-    if(f?.startsWith('data:image/jpeg;base64,')){const i=new Image();i.src=f;i.alt='';e.append(i)}
-    else e.textContent=f?f.slice(0,4):'🙂';
-    return e;
-  }
-  function kartu(){
-    const k=$('akunku'), u=saya&&users[saya.uid];
-    k.textContent=''; k.hidden=!u;
-    if(!u) return;
-    const d=document.createElement('div'), n=document.createElement('strong'), e=document.createElement('small'), st=document.createElement('small');
-    n.textContent=u.nama; e.textContent=saya.email||'';
-    st.textContent=u.izin?'● Online, boleh ganti nama sekali':'● Online, nama permanen';
-    st.className='status'; d.append(n,e,st); k.append(ava(saya.uid),d);
-  }
-  function daftar(){
-    kartu();
-    const k=$('orang'); k.textContent='';
-    const isi=[[null,'Obrolan bersama'],...Object.entries(users).filter(([id])=>id!==saya?.uid).map(([id,u])=>[id,u.nama])];
-    for(const [id,nama] of isi){
-      const b=document.createElement('button'), t=document.createElement('span');
-      t.textContent=nama; b.className=id===lawan?'aktif':'';
-      let a; if(id) a=ava(id); else {a=document.createElement('span');a.className='ava';a.textContent='👥'}
-      b.append(a,t);
-      b.onclick=()=>{lawan=id;daftar();dengar()};
-      k.append(b);
-    }
-    $('kepada').textContent=lawan?'Chat pribadi dengan '+(users[lawan]?.nama||'Pengguna'):'Obrolan bersama';
-  }
-  function atur(){
-    const aktif=location.hash===ADMIN_HASH&&$('ld').hidden, aku=saya&&users[saya.uid];
-    tampil('masukg',aktif&&!saya);
-    if(!aku) tampil('jnama',aktif&&!!saya);
-    else if(!aku.izin) tampil('jnama',false);
-    tampil('ubah',!!aku?.izin); tampil('ikon',!!aku); if(!aktif||!saya) tampil('jfoto',false); tampil('keluar',!!saya);
-    if(!aktif) tampil('jnama',false);
-  }
-  function gambar(){
-    const k=$('isichat'); k.textContent='';
-    for(const m of chat){
-      const d=document.createElement('div'), b=document.createElement('b');
-      d.className='bln'+(m.uid===saya?.uid?' saya':'');
-      b.textContent=users[m.uid]?.nama||'Pengguna';
-      if(m.gambar?.startsWith('data:image/jpeg;base64,')){
-        const i=new Image(); i.src=m.gambar; i.alt='Gambar kiriman'; i.className='kiriman';
-        i.onload=()=>k.scrollTop=k.scrollHeight;
-        i.onclick=()=>{$('besar').src=m.gambar;$('lihat').hidden=false};
-        d.append(b,i);
-      } else d.append(b,m.teks);
-      if(m.waktu){const w=document.createElement('time');w.textContent=new Date(m.waktu).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});d.append(w)}
-      const r=document.createElement('div');
-      r.className='baris3'+(m.uid===saya?.uid?' saya':'');
-      r.append(ava(m.uid),d); k.append(r);
-    }
-    k.scrollTop=k.scrollHeight;
-  }
-  function bukaChat(){
-    const aktif=location.hash===ADMIN_HASH;
-    tampil('obrolan',aktif);
-    cancelAnimationFrame(lari); tampil('ld',aktif);
-    if(!aktif) return atur();
-    $('menu').hidden=true; atur();
-    const muat=siap().catch(()=>$('ket').textContent='Gagal memuat obrolan. Cek internet lalu muat ulang.');
-    const awal=performance.now(), kata=['Menyalakan server…','Mencari teman ngobrol…','Menyusun gelembung pesan…','Hampir siap…'];
-    (function jalan(){
-      const p=Math.min(1,(performance.now()-awal)/9000);
-      $('ldb').value=p*100; $('ldp').textContent=Math.floor(p*100)+'%';
-      $('ldt').textContent=kata[Math.min(3,Math.floor(p*4))];
-      if(p<1) lari=requestAnimationFrame(jalan);
-      else muat.then(()=>{tampil('ld',false);atur()});
-    })();
-  }
-  async function kirim(){
-    const teks=$('tulis').value.trim();
-    if(!teks||!saya||!users[saya.uid]) return;
-    const {D,db}=fb;
-    try{await D.push(D.ref(db,jalur()),{uid:saya.uid,teks,waktu:D.serverTimestamp()});$('tulis').value='';$('ket').textContent=''}
-    catch{$('ket').textContent='Pesan gagal terkirim.'}
-  }
-  async function pasang(v){
-    try{await fb.D.set(fb.D.ref(fb.db,'foto/'+saya.uid),v);tampil('jfoto',false);$('ef').textContent=''}
-    catch{$('ef').textContent='Gagal menyimpan ikon. Cek Rules.'}
-  }
-  for(const e of ['🙂','😎','🐱','🦊','🐼','🐉','⚔️','🌸','🔥','👑','🎧','👻']){
-    const b=document.createElement('button'); b.textContent=e; b.onclick=()=>pasang(e); $('bawaan').append(b);
-  }
-  $('file').onchange=async e=>{
-    const f=e.target.files[0]; e.target.value='';
-    if(!f) return;
-    try{
-      const g=await createImageBitmap(f), c=document.createElement('canvas'), z=Math.min(g.width,g.height);
-      c.width=c.height=96;
-      c.getContext('2d').drawImage(g,(g.width-z)/2,(g.height-z)/2,z,z,0,0,96,96);
-      pasang(c.toDataURL('image/jpeg',.8));
-    }catch{$('ef').textContent='File itu bukan gambar yang bisa dibaca.'}
-  };
-  $('ikon').onclick=()=>tampil('jfoto',true);
-  $('tutupf').onclick=()=>tampil('jfoto',false);
-  $('kfoto').onchange=async e=>{
-    const f=e.target.files[0]; e.target.value='';
-    if(!f||!saya||!users[saya.uid]) return;
-    const tujuan=jalur(); $('ket').textContent='Mengirim gambar…';
-    try{
-      const g=await createImageBitmap(f), c=document.createElement('canvas');
-      let sisi=900, mutu=.75, data;
-      do{
-        const z=Math.min(1,sisi/Math.max(g.width,g.height));
-        c.width=g.width*z; c.height=g.height*z;
-        const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(g,0,0,c.width,c.height);
-        data=c.toDataURL('image/jpeg',mutu); sisi*=.8; mutu=Math.max(.5,mutu-.08);
-      }while(data.length>180000);
-      const {D,db}=fb;
-      await D.push(D.ref(db,tujuan),{uid:saya.uid,teks:'📷 Gambar',gambar:data,waktu:D.serverTimestamp()});
-      $('ket').textContent='';
-    }catch{$('ket').textContent='Gambar gagal terkirim. Cek file dan Rules.'}
-  };
-  setInterval(()=>{
-    const tutup=!lawan&&window.ditutup?.('chat');
-    for(const id of ['tulis','krm','kfoto']) $(id).disabled=!!tutup;
-    $('kolom').classList.toggle('hilang',!!tutup);
-    if(tutup) $('lihat').hidden=true;
-    $('tulis').placeholder=tutup?'Obrolan bersama ditutup sementara oleh admin':'Tulis pesan';
-  },500);
-  $('google').onclick=()=>fb?.U.signInWithPopup(fb.auth,new fb.U.GoogleAuthProvider()).catch(e=>$('eg').textContent='Login gagal: '+e.code);
-  $('simpan').onclick=async()=>{
-    const nama=$('nm').value.trim();
-    if(nama.length<3) return $('en').textContent='Minimal 3 huruf.';
-    try{await fb.D.set(fb.D.ref(fb.db,'users/'+saya.uid),{nama,izin:false});tampil('jnama',false);$('en').textContent=''}
-    catch{$('en').textContent='Nama tidak bisa disimpan.'}
-  };
-  $('ubah').onclick=()=>tampil('jnama',true);
-  $('keluar').onclick=()=>fb.U.signOut(fb.auth);
-  $('krm').onclick=kirim;
-  $('tulis').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing) kirim()};
-  $('kembali').onclick=$('batal').onclick=()=>location.hash='';
+$('masuk').onsubmit=async e=>{
+  e.preventDefault();
+  if(!window.FIREBASE?.apiKey||!FIREBASE.db) return lapor('firebase.js belum diisi.');
+  try{
+    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+FIREBASE.apiKey,{method:'POST',body:JSON.stringify({email:$('email').value,password:$('sandi').value,returnSecureToken:true})});
+    if(!r.ok) return lapor('Email atau kata sandi salah.');
+    token=(await r.json()).idToken;
+    $('sandi').value='';
+    $('masuk').hidden=true; $('panel').hidden=false;
+    lapor(teks(await (await fetch(FIREBASE.db+'/kunci.json')).json()));
+  }catch{lapor('Tidak bisa terhubung ke Firebase.')}
+};
 
-  const b=document.createElement('button');
-  b.className='pesanbtn'; b.textContent='💬 Messenger';
-  b.onclick=()=>location.hash='chat';
-  document.querySelector('.apps').after(b);
-  addEventListener('hashchange',bukaChat);
-  bukaChat();
+async function simpan(data){
+  try{
+    const r=await fetch(FIREBASE.db+'/kunci.json?auth='+token,{method:'PUT',body:JSON.stringify(data)});
+    if(!r.ok) return lapor('Ditolak. Muat ulang lalu masuk lagi, atau cek UID di Rules.');
+    lapor(teks(data));
+  }catch{lapor('Gagal menyimpan, cek internet.')}
 }
-</script>
-<style>.os{scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}</style>
-<style>
-#obrolan{background:radial-gradient(circle at 0 0,#5a2670,transparent 45%),radial-gradient(circle at 100% 100%,#14567a,transparent 45%),#120e28}
-#obrolan button{border-radius:999px;font-weight:700}
-#orang,#kolom{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:22px;backdrop-filter:blur(14px);box-shadow:0 14px 40px #0006}
-#kolom{padding:10px;gap:10px}
-#orang button{border-radius:16px!important;background:transparent;transition:background .2s,transform .2s}
-#orang button:hover{background:#ffffff14;transform:translateX(3px)}
-#orang button.aktif{background:linear-gradient(90deg,#ff6fae55,#8b3fd133);border-color:#ff6fae88}
-#kepada{padding:6px 10px 12px;border-bottom:1px solid #ffffff1f;font-size:17px}
-#isichat{background:radial-gradient(#ffffff12 1px,transparent 1px) 0 0/22px 22px;gap:10px;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
-#isichat:empty::after{content:"Belum ada pesan. Sapa duluan! 👋";margin:auto;color:var(--mute);text-align:center}
-.ava{width:40px;height:40px;border:2px solid #ffffff44}
-.bln{padding:9px 14px;border-radius:18px 18px 18px 4px;background:#342b63;box-shadow:0 4px 12px #0005}
-.bln.saya,.baris3.saya .bln{border-radius:18px 18px 4px 18px;background:linear-gradient(135deg,#8b3fd1,#e0559a)}
-.baris3.saya .bln b{color:#ffe3f1}
-.bln time{display:block;text-align:right;font-size:10px;opacity:.7;margin-top:2px}
-#tulis{border-radius:999px;padding:12px 20px;background:#0005}
-#tulis:focus{border-color:var(--pink);box-shadow:0 0 14px #ff6fae66}
-#krm{background:linear-gradient(135deg,var(--pink),#8b3fd1);border:0;padding:0 24px}
-@media(max-width:600px){#orang button:hover{transform:none}#orang button{flex-direction:column;gap:3px;font-size:11px}}
-</style>
-<style>
-#akunku{display:flex;align-items:center;gap:14px;padding:10px 16px;border-radius:20px;background:linear-gradient(90deg,#ff6fae33,#6fe3ff1f);border:1px solid #ffffff2a}
-#akunku[hidden]{display:none}
-#akunku .ava{width:52px;height:52px;font-size:28px;border-color:var(--pink)}
-#akunku div{min-width:0;line-height:1.35;overflow-wrap:anywhere}
-#akunku .status{color:#7ee7a6;font-size:12px}
-</style>
-<style>
-.foto{display:grid;place-items:center;flex:none;width:46px;border-radius:50%;background:#ffffff14;cursor:pointer;font-size:22px}
-.kiriman{display:block;max-width:min(260px,100%);max-height:260px;border-radius:12px;cursor:zoom-in;margin:4px 0}
-#lihat{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#000e;padding:16px}
-#lihat[hidden]{display:none}
-#besar{max-width:100%;max-height:100%;object-fit:contain}
-#lihat button,#tutupfs{position:fixed;top:12px;right:12px;z-index:61;background:#000b;border-radius:999px}
-#tutupfs[hidden]{display:none}
-#player.penuh{position:fixed!important;inset:0!important;z-index:50!important;width:100vw!important;height:100dvh!important;aspect-ratio:auto!important;border-radius:0!important;box-shadow:none!important;animation:none;background:#000}
-@media(max-width:800px){
-  .wrap header{gap:8px}
-  .wrap header button{flex:1}
-  .wrap header>div{width:100%}
-  main{display:flex!important;flex-direction:column;align-items:stretch}
-  main section{display:block!important}
-  #player{position:static!important;display:block;width:100%;height:auto!important;aspect-ratio:16/9!important}
-  .ctrl{display:grid;grid-template-columns:1fr 1fr}
-  .ctrl #fs{grid-column:1/-1}
+$('kunci').onclick=()=>{
+  const lama=+$('lama').value*+$('satuan').value;
+  const sampai=lama>0?Date.now()+lama:$('sampai').value?new Date($('sampai').value).getTime():0;
+  if(sampai&&sampai<=Date.now()) return lapor('Waktunya sudah lewat.');
+  simpan({terkunci:true,sampai,pesan:$('pesan').value});
+};
+async function siar(data){
+  try{
+    const r=await fetch(FIREBASE.db+'/pesan.json?auth='+token,{method:'PUT',body:JSON.stringify(data)});
+    $('info').textContent=r.ok?(data?'Pesan terkirim.':'Pesan dihilangkan.'):'Ditolak. Cek Rules bagian pesan, atau masuk lagi.';
+  }catch{$('info').textContent='Gagal mengirim, cek internet.'}
 }
-</style>
-<div id="lihat" hidden><img id="besar" alt="Gambar diperbesar"><button>Tutup</button></div>
-<button id="tutupfs" hidden>✕ Keluar</button>
-<script>
-{
-  $('lihat').onclick=()=>$('lihat').hidden=true;
-  addEventListener('hashchange',()=>$('lihat').hidden=true);
-  const fs=document.createElement('button'); fs.id='fs'; fs.textContent='⛶ Layar penuh';
-  document.querySelector('.ctrl').append(fs);
-  function penuh(ya){
-    player.classList.toggle('penuh',ya); $('tutupfs').hidden=!ya;
-    if(ya) document.documentElement.requestFullscreen?.().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{});
-    else if(document.fullscreenElement) document.exitFullscreen();
-  }
-  fs.onclick=()=>penuh(true);
-  $('tutupfs').onclick=()=>penuh(false);
-  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement) penuh(false)});
-  addEventListener('hashchange',()=>penuh(false));
-}
-</script>
-<style>
-#tutupan{position:fixed;inset:0;z-index:55;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:24px;background:radial-gradient(circle,#4a2070,#0d0a1f 70%)}
-#tutupan[hidden]{display:none}
-#tutupan b{font-size:70px}
-</style>
-<div id="tutupan" role="alert" hidden><b aria-hidden="true">🚧</b><h2 id="tjudul"></h2><div id="tsisa"></div><button id="tmenu">Kembali ke menu</button></div>
-<script>
-{
-  let data={}, sedang=false;
-  window.ditutup=n=>data?.[n]===-1||data?.[n]>Date.now();
-  function cek(){
-    const n={'#anime':'video','#lagu':'lagu'}[location.hash], t=!!n&&window.ditutup(n);
-    $('tutupan').hidden=!t;
-    if(t){
-      $('tjudul').textContent=`Pemutar ${n} sedang ditutup admin`;
-      $('tsisa').textContent=data[n]>0?`Dibuka lagi dalam ${Math.ceil((data[n]-Date.now())/60000)} menit`:'Tunggu sampai dibuka lagi.';
-      if(!$('tutupfs').hidden) $('tutupfs').click();
-      player.removeAttribute('src'); audio.pause();
-    } else if(sedang) pindah();
-    sedang=t;
-  }
-  $('tmenu').onclick=()=>location.hash='';
-  addEventListener('hashchange',cek);
-  if(window.FIREBASE?.db){
-    const es=new EventSource(FIREBASE.db+'/kontrol.json');
-    const terima=e=>{
-      const {path,data:d}=JSON.parse(e.data);
-      if(path==='/') data=e.type==='put'?d||{}:{...data,...d};
-      else data={...data,[path.slice(1)]:d};
-      cek();
+$('kirim').onclick=()=>{
+  const teks=$('isi').value.trim(), lama=+$('tampil').value*+$('satuan2').value;
+  if(!teks) return $('info').textContent='Pesannya masih kosong.';
+  siar({teks,sampai:lama>0?Date.now()+lama:0});
+};
+$('hapus').onclick=()=>siar(null);
+const rtdb=(path,opsi)=>fetch(FIREBASE.db+path+'.json?auth='+token,opsi);
+$('muatu').onclick=async()=>{
+  const k=$('daftaru'); k.textContent='Memuat…';
+  try{
+    const [r,rb]=await Promise.all([rtdb('/users'),rtdb('/banned')]);
+    if(!r.ok||!rb.ok) throw 0;
+    const data=await r.json()||{}, blok=await rb.json()||{};
+    k.textContent=Object.keys(data).length?'':'Belum ada pengguna.';
+    for(const [uid,u] of Object.entries(data)){
+      const d=document.createElement('div'), n=document.createElement('strong'), baris=document.createElement('div');
+      const izin=document.createElement('button'), ban=document.createElement('button');
+      baris.className='baris'; baris.append(izin,ban); d.append(n,baris); k.append(d);
+      const gambar=()=>{
+        n.textContent=u.nama+(blok[uid]?' (diblokir)':'');
+        izin.textContent=u.izin?'Sudah diizinkan':'Izinkan ganti nama'; izin.disabled=!!u.izin;
+        ban.textContent=blok[uid]?'Buka blokir':'Blokir'; ban.style.background=blok[uid]?'#14855c':'#d9365f';
+      };
+      const kirim=async(path,nilai,lalu)=>{
+        try{const x=await rtdb(path,{method:'PUT',body:JSON.stringify(nilai)});if(!x.ok) throw 0;lalu();gambar()}
+        catch{n.textContent=u.nama+': ditolak, cek Rules atau masuk lagi'}
+      };
+      izin.onclick=()=>kirim(`/users/${uid}/izin`,true,()=>u.izin=true);
+      ban.onclick=()=>{const v=!blok[uid];kirim(`/banned/${uid}`,v||null,()=>blok[uid]=v)};
+      gambar();
+    }
+  }catch{k.textContent='Gagal memuat. Cek Rules atau masuk lagi.'}
+};
+let yakin=false;
+$('bersih').onclick=async()=>{
+  if(!yakin){yakin=true;$('bersih').textContent='Ketuk lagi untuk menghapus';return}
+  const r=await rtdb('/chat',{method:'DELETE'});
+  await rtdb('/dm',{method:'DELETE'});
+  yakin=false; $('bersih').textContent=r.ok?'Chat sudah dihapus':'Ditolak';
+};
+for(const [kunci,nama] of [['video','Pemutar video'],['lagu','Pemutar lagu'],['chat','Obrolan bersama']]){
+  const baris=document.createElement('div'); baris.className='baris';
+  for(const [label,tutup] of [['Tutup',true],['Buka',false]]){
+    const b=document.createElement('button');
+    b.textContent=label+' '+nama.toLowerCase(); b.style.background=tutup?'#d9365f':'#14855c';
+    b.onclick=async()=>{
+      const m=+$('menit').value, nilai=!tutup?0:m>0?Date.now()+m*60000:-1;
+      try{
+        const r=await fetch(`${FIREBASE.db}/kontrol/${kunci}.json?auth=${token}`,{method:'PUT',body:JSON.stringify(nilai)});
+        $('infok').textContent=r.ok?`${nama} ${tutup?'ditutup':'dibuka'}.`:'Ditolak. Cek Rules bagian kontrol.';
+      }catch{$('infok').textContent='Gagal, cek internet.'}
     };
-    es.addEventListener('put',terima); es.addEventListener('patch',terima);
-    setInterval(cek,1000);
+    baris.append(b);
   }
+  $('kontrol').append(baris);
 }
+$('buka').onclick=()=>simpan({terkunci:false,sampai:0,pesan:''});
 </script>
-<style>
-#kolom.hilang>#isichat,#kolom.hilang>.baris2,#kolom.hilang>#ket{display:none}
-#kolom.hilang::after{content:"🚧 Obrolan bersama sedang ditutup admin";margin:auto;padding:24px;text-align:center;color:var(--mute);font-weight:700}
-</style>
-<script>
-addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea')) e.preventDefault()});
-addEventListener('keydown',e=>{
-  const k=e.key.toLowerCase(), ctrl=e.ctrlKey||e.metaKey;
-  if(k==='f12'||(ctrl&&(k==='u'||k==='s'))||(ctrl&&(e.shiftKey||e.altKey)&&['i','j','c','u'].includes(k))) e.preventDefault();
-},true);
-addEventListener('dragstart',e=>{if(e.target.tagName==='IMG') e.preventDefault()});
-</script>
-<style>
-canvas.warp{position:absolute!important;inset:0;width:100%;height:100%;pointer-events:none}
-#ld{overflow:hidden}
-#ld>*{position:relative}
-.melayang{position:absolute!important;bottom:-60px;font-size:34px;opacity:0;pointer-events:none;animation:terbang 3.5s linear infinite}
-@keyframes terbang{15%,75%{opacity:.9}to{opacity:0;transform:translateY(-110vh) rotate(360deg)}}
-#mjudul,#ldp,#persen{background:linear-gradient(90deg,var(--pink),#fff,var(--cyan),var(--pink));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:kilau 1.5s linear infinite}
-@keyframes kilau{to{background-position:-300% 0}}
-#intro .bar i,#muatan .bar i{box-shadow:0 0 18px var(--cyan)}
-#mteks,#ldt{animation:denyut 1s ease-in-out infinite alternate}
-@keyframes denyut{from{opacity:.45}}
-@media(prefers-reduced-motion:reduce){#mjudul,#ldp,#persen,#mteks,#ldt{animation:none}}
-</style>
 <script>
 {
-  const tenang=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const acak=(a,b)=>a+Math.random()*(b-a);
-  const gedung=(min,max)=>{const d=[];for(let x=0;x<1;){const l=acak(.04,.09);d.push({x,l,t:acak(min,max),n:Math.random()*99|0});x+=l+.004}return d};
-  for(const id of ['intro','muatan','ld']){
-    const layar=$(id);
-    if(!layar) continue;
-    const c=document.createElement('canvas'); c.className='warp'; layar.prepend(c);
-    const g=c.getContext('2d'), jauh=gedung(.2,.42), dekat=gedung(.08,.26);
-    const mobil=Array.from({length:6},(_,i)=>({x:Math.random(),v:acak(.0015,.004)*(i%2?1:-1)}));
-    (function gambar(t=0){
-      if(!layar.isConnected) return;
-      if(!tenang||!c.width) requestAnimationFrame(gambar);
-      const w=c.clientWidth,h=c.clientHeight;
-      if(!w) return;
-      if(c.width!==w||c.height!==h){c.width=w;c.height=h}
-      const langit=g.createLinearGradient(0,0,0,h);
-      langit.addColorStop(0,'#0b0b2a'); langit.addColorStop(.65,'#3b1c5e'); langit.addColorStop(1,'#c0507a');
-      g.fillStyle=langit; g.fillRect(0,0,w,h);
-      g.fillStyle='#fff';
-      for(let i=0;i<60;i++){g.globalAlpha=.3+.5*Math.abs(Math.sin(t/700+i));g.fillRect((i*137.5)%w,(i*71.3)%(h*.5),2,2)}
-      g.globalAlpha=1; g.shadowColor='#fff3c4'; g.shadowBlur=40; g.fillStyle='#fff3c4';
-      g.beginPath(); g.arc(w*.82,h*.15,Math.min(w,h)*.055,0,7); g.fill(); g.shadowBlur=0;
-      const jalan=h-34;
-      for(const [deret,warna] of [[jauh,'#241a4d'],[dekat,'#100c28']]){
-        for(const b of deret){
-          const x=b.x*w, l=b.l*w, t0=jalan-b.t*h;
-          g.fillStyle=warna; g.fillRect(x,t0,l,jalan-t0);
-          for(let y=t0+8,r=0;y<jalan-8;y+=14,r++)
-            for(let px=x+5,k=0;px<x+l-7;px+=11,k++){
-              const nyala=(r*7+k*13+b.n+Math.floor(t/900+(r+k)%5))%6<2;
-              if(nyala){g.fillStyle=(k+b.n)%3?'#ffd76a':'#6fe3ff';g.fillRect(px,y,5,7)}
-            }
-        }
-      }
-      g.fillStyle='#07060f'; g.fillRect(0,jalan,w,34);
-      mobil.forEach((m,i)=>{
-        m.x=(m.x+m.v+1)%1;
-        const x=m.x*(w+80)-40, y=jalan+(m.v>0?18:6);
-        g.fillStyle=i%2?'#ff6fae':'#6fe3ff'; g.shadowColor=g.fillStyle; g.shadowBlur=12;
-        g.fillRect(x,y,26,8); g.fillRect(x+6,y-5,14,5);
-        g.fillStyle='#fff'; g.fillRect(m.v>0?x+24:x,y+2,3,3); g.shadowBlur=0;
-      });
-    })();
-  }
-}
-</script>
-<style>#intro::before,#muatan::before{display:none}#persen,#mjudul,#mteks,#ldp,#ldt,.fams{filter:drop-shadow(0 0 4px #000) drop-shadow(0 0 8px #000)}</style>
-<style>
-#menu{padding:0;display:block;overflow:hidden}
-#menu[hidden]{display:none}
-.tablet{width:100%;height:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
-.os{border-radius:0;padding:0 20px;background-image:radial-gradient(circle at 15% 20%,#ff6fae66,transparent 35%),radial-gradient(circle at 85% 30%,#6fe3ff55,transparent 35%),radial-gradient(circle at 50% 110%,#8b3fd1aa,transparent 55%),linear-gradient(#0d0a26,#1b1442);background-size:140% 140%}
-.atas,.home{display:none}
-.awal{justify-content:center;gap:18px;max-width:900px;margin:auto;padding:18px 0;text-align:center}
-.merek{font-size:clamp(30px,6vw,56px);font-weight:900;line-height:1.1;background:linear-gradient(90deg,var(--pink),#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
-#jam{font-size:clamp(34px,7vh,58px);font-weight:700}
-.apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.apps button,.apps .pesanbtn{width:100%;padding:22px 10px;border-radius:28px;font-size:16px;background:linear-gradient(160deg,#ffffff24,#ffffff08);border:1px solid #ffffff33;box-shadow:0 18px 40px #0006;transition:transform .2s,box-shadow .2s,border-color .2s}
-.apps button:hover{transform:translateY(-8px);border-color:var(--pink);box-shadow:0 20px 45px #ff6fae55}
-.apps b{width:78px;height:78px;margin:0 auto 10px}
-.apps .pesanbtn b{background:linear-gradient(145deg,#7ee7a6,#14855c)}
-.apps small{font-weight:400;font-size:12px}
-.awal .tiktok{translate:none;margin:6px auto 0}
-@media(max-width:600px){
-  .apps{grid-template-columns:1fr;gap:10px}
-  .apps button,.apps .pesanbtn{display:grid;grid-template-columns:64px 1fr;align-items:center;column-gap:14px;padding:10px 14px;text-align:left}
-  .apps b{width:56px;height:56px;font-size:28px;margin:0;grid-row:span 2}
-  .apps button:hover{transform:none}
-}
-</style>
-<script>
-{
-  const j=document.createElement('div'); j.className='merek'; j.textContent='PLVDLA';
-  document.querySelector('.awal').prepend(j);
-  const apps=document.querySelector('.apps'), p=document.querySelector('.pesanbtn');
-  p.innerHTML='<b aria-hidden="true">💬</b>Messenger'; apps.append(p);
-  ['Tonton episode favorit','Putar lagu pilihanmu','Ngobrol bareng teman'].forEach((t,i)=>{
-    const x=document.createElement('small'); x.textContent=t; apps.children[i].append(x);
-  });
-}
-</script>
-<style>.merek{align-self:stretch;padding:14px 20px;border-radius:18px;letter-spacing:.2em;border:2px solid var(--pink);background:linear-gradient(90deg,#ff6fae40,#8b3fd155,#6fe3ff40);-webkit-background-clip:border-box;background-clip:border-box;color:#fff;text-shadow:0 0 14px var(--pink),3px 3px 0 #0008;box-shadow:0 0 30px #ff6fae55,inset 0 0 24px #6fe3ff33}</style>
-<style>.awal .merek{translate:0 max(-6vh,-37px)}</style>
-<style>
-.awal .merek{padding:8px 16px;font-size:clamp(22px,4vw,36px);transition:translate .8s ease,opacity .8s}
-.awal .merek.naik{translate:0 -250%;opacity:0}
-</style>
-<script>
-{
-  const papan=document.querySelector('.merek');
-  papan.setAttribute('aria-label','PLVDLA');
-  papan.textContent='';
-  [...'PLVDLA'].forEach((h,i)=>{
-    const x=document.createElement('span'); x.textContent=h; x.setAttribute('aria-hidden','true');
-    x.className=i<3?'kiri':'kanan'; x.style.transitionDelay=(i<3?i:5-i)*.08+'s'; papan.append(x);
-  });
-  // huruf keluar dulu, baru papan naik
-  const naik=()=>{
-    papan.classList.add('kosong');
-    setTimeout(()=>papan.classList.add('naik'),800);
-    setTimeout(turun,6800);
-  };
-  // papan turun dulu, baru huruf masuk
-  const turun=()=>{
-    papan.classList.remove('naik');
-    setTimeout(()=>papan.classList.remove('kosong'),900);
-    setTimeout(naik,30900);
-  };
-  // saat masuk: tunggu loading 4,2 detik + 5 detik, lalu turun
-  papan.classList.add('kosong','naik');
-  setTimeout(turun,9200);
-}
-</script>
-<style>
-.awal .merek{overflow:hidden}
-.merek span{display:inline-block;transition-property:transform,opacity;transition-duration:.55s;transition-timing-function:cubic-bezier(.3,1.4,.5,1)}
-.merek.kosong .kiri{transform:translateX(-45vw) rotate(-180deg);opacity:0}
-.merek.kosong .kanan{transform:translateX(45vw) rotate(180deg);opacity:0}
-</style>
-<style>
-.awal #tautan{margin:0 auto}
-.awal #tautan[hidden]{display:none}
-#tautan .nama{min-width:0;overflow-wrap:anywhere}
-#tautan>span:first-child.logo{text-shadow:none;font-size:22px;background:linear-gradient(135deg,var(--cyan),#8b3fd1)}
-#tautan .ikuti{background:var(--cyan);color:#08223a}
-</style>
-<script>
-{
-  async function muatTautan(){
+  let lama=null;
+  async function pantau(){
+    if($('panel').hidden) return;
     try{
-      const r=await fetch(FIREBASE.db+'/tautan.json',{cache:'no-store'});
-      if(!r.ok) return;
-      const d=await r.json(), a=$('tautan'), sah=/^https?:\/\//i.test(d?.url||'');
-      a.hidden=!sah;
-      if(sah){a.href=d.url;a.querySelector('strong').textContent=d.nama}
-    }catch{}
+      const [k,c,p]=await Promise.all(['kunci','kontrol','pesan'].map(async n=>{const r=await fetch(FIREBASE.db+'/'+n+'.json');if(!r.ok) throw 0;return r.json()}));
+      const kini=Date.now(), sisa=t=>t>0?`${Math.ceil((t-kini)/60000)} menit lagi`:'sampai dibuka';
+      const t=v=>v===-1||v>kini;
+      const daftar=[
+        ['Seluruh web',!!k?.terkunci&&(!k.sampai||k.sampai>kini),k?.sampai||-1,'Ditutup','Dibuka'],
+        ['Pemutar video',t(c?.video),c?.video,'Ditutup','Dibuka'],
+        ['Pemutar lagu',t(c?.lagu),c?.lagu,'Ditutup','Dibuka'],
+        ['Obrolan bersama',t(c?.chat),c?.chat,'Ditutup','Dibuka'],
+        ['Pesan mengambang',!!p?.teks&&(!p.sampai||p.sampai>kini),p?.sampai||-1,'Sedang tampil','Tidak ada']
+      ];
+      $('notif').textContent='';
+      daftar.forEach(([nama,aktif,sampai,ya,tidak])=>{
+        const d=document.createElement('div'), kiri=document.createElement('span'), w=document.createElement('small'), ket=document.createElement('strong');
+        d.className='item'+(aktif?' tutup':''); kiri.textContent=nama;
+        w.textContent=aktif?sisa(sampai):''; kiri.append(w); ket.textContent=aktif?ya:tidak;
+        d.append(kiri,ket); $('notif').append(d);
+      });
+      const baru=daftar.map(x=>x[1]);
+      if(lama) baru.forEach((v,i)=>{
+        if(v===lama[i]) return;
+        if($('riwayat').firstChild?.nodeType===3) $('riwayat').textContent='';
+        const d=document.createElement('div');
+        d.textContent=`${new Date().toLocaleTimeString('id-ID')}: ${daftar[i][0]} ${(v?daftar[i][3]:daftar[i][4]).toLowerCase()}`;
+        $('riwayat').prepend(d);
+      });
+      lama=baru;
+    }catch{$('notif').textContent='Status tidak bisa dimuat. Cek Rules atau internet.'}
   }
-  if(window.FIREBASE?.db){muatTautan();setInterval(muatTautan,10000)}
+  setInterval(pantau,2000);
 }
 </script>
 <style>
-#obrolan.blok>#badan{display:none}
-#obrolan.blok::after{content:"⛔ Akun kamu diblokir admin dari Messenger";margin:auto;padding:24px;text-align:center;font-weight:800;color:#ff8aa5}
+body{background:radial-gradient(circle at 10% 0,#5a2670,transparent 45%),radial-gradient(circle at 100% 100%,#14567a,transparent 45%),#0f0b22;background-attachment:fixed}
+h1{font-size:32px;background:linear-gradient(90deg,#ff6fae,#6fe3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#status{display:inline-block;margin-top:4px;padding:6px 14px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff22}
+.kartu,#masuk{background:#ffffff0d;backdrop-filter:blur(14px);box-shadow:0 14px 40px #0006;transition:border-color .2s,transform .2s}
+.utama .kartu:hover{transform:translateY(-3px);border-color:#ff6fae88}
+.kartu h2{padding-bottom:10px;border-bottom:1px solid #ffffff1f}
+input,select,textarea{background:#0006}
+input:focus,textarea:focus,select:focus{outline:0;border-color:#6fe3ff;box-shadow:0 0 12px #6fe3ff55}
+button{border-radius:99px;transition:filter .2s,transform .1s}
+button:hover{filter:brightness(1.18)}button:active{transform:scale(.96)}
+button:not([style]){background:linear-gradient(135deg,#ff6fae,#8b3fd1)}
+#kunci,#hapus,#bersih,#lhapus{background:#d9365f}#buka{background:#14855c}
 </style>
+<script>
+{
+  async function simpan(data){
+    try{
+      const r=await fetch(FIREBASE.db+'/tautan.json?auth='+token,{method:'PUT',body:JSON.stringify(data)});
+      $('infol').textContent=r.ok?(data?'Link disimpan.':'Link dihapus.'):'Ditolak. Cek Rules bagian tautan, atau masuk lagi.';
+    }catch{$('infol').textContent='Gagal, cek internet.'}
+  }
+  $('lsimpan').onclick=()=>{
+    const nama=$('lnama').value.trim(), url=$('lurl').value.trim();
+    if(!nama||!/^https?:\/\/\S+$/i.test(url)) return $('infol').textContent='Isi nama dan alamat yang diawali https://';
+    simpan({nama,url});
+  };
+  $('lhapus').onclick=()=>simpan(null);
+}
+</script>
 </body>
 </html>
