@@ -604,7 +604,7 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
 <script>
 {
   const ADMIN_HASH='#chat';
-  let fb, saya=null, users={}, fotos={}, chat=[], lepas=[], henti, lawan=null, lari;
+  let fb, saya=null, users={}, fotos={}, chat=[], lepas=[], henti, lawan=null, lari, dimuat=false;
   const jalur=()=>lawan?'dm/'+[saya.uid,lawan].sort().join('_'):'chat';
   const tampil=(id,ya)=>$(id).hidden=!ya;
 
@@ -618,12 +618,12 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
   }
   const galat=()=>$('ket').textContent='Akses ditolak. Cek Rules Firebase.';
   function akun(u){
-    lepas.forEach(f=>f()); lepas=[]; $('obrolan').classList.remove('blok'); saya=u; users={}; fotos={}; lawan=null;
+    lepas.forEach(f=>f()); lepas=[]; $('obrolan').classList.remove('blok'); saya=u; dimuat=false; users={}; fotos={}; lawan=null;
     if(u){
       const {D,db}=fb;
-      lepas.push(D.onValue(D.ref(db,'users'),s=>{users=s.val()||{};daftar();gambar();atur()},galat));
+      lepas.push(D.onValue(D.ref(db,'users'),s=>{users=s.val()||{};dimuat=true;daftar();gambar();atur()},galat));
       lepas.push(D.onValue(D.ref(db,'banned/'+u.uid),s=>{
-        const b=s.val()===true;
+        const b=!!s.val();
         const berubah=b!==$('obrolan').classList.contains('blok');
         $('obrolan').classList.toggle('blok',b);
         if(b) $('lihat').hidden=true;
@@ -670,7 +670,7 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
   function atur(){
     const aktif=location.hash===ADMIN_HASH&&$('ld').hidden, aku=saya&&users[saya.uid];
     tampil('masukg',aktif&&!saya);
-    if(!aku) tampil('jnama',aktif&&!!saya);
+    if(!aku) tampil('jnama',aktif&&!!saya&&dimuat);
     else if(!aku.izin) tampil('jnama',false);
     tampil('ubah',!!aku?.izin); tampil('ikon',!!aku); if(!aktif||!saya) tampil('jfoto',false); tampil('keluar',!!saya);
     if(!aktif) tampil('jnama',false);
