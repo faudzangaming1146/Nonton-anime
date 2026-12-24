@@ -273,7 +273,7 @@ audio.onended=()=>{if(lagu.length) putarLagu((ke+1)%lagu.length)};
 
 function pindah(){
   const h=location.hash;
-  $('menu').hidden=h==='#anime'||h==='#lagu'||h==='#chat';
+  $('menu').hidden=h==='#anime'||h==='#lagu'||h==='#chat'||h==='#game';
   $('lagu').hidden=h!=='#lagu';
   document.querySelector('.wrap').inert=h!=='#anime';
   if(h!=='#anime') player.removeAttribute('src');
@@ -700,6 +700,7 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
     cancelAnimationFrame(lari); tampil('ld',aktif);
     if(!aktif) return atur();
     $('menu').hidden=true; atur();
+    if(window.dariGame){window.dariGame=false;tampil('ld',false);return atur()}
     const muat=siap().catch(()=>$('ket').textContent='Gagal memuat obrolan. Cek internet lalu muat ulang.');
     const awal=performance.now(), kata=['Menyalakan server…','Mencari teman ngobrol…','Menyusun gelembung pesan…','Hampir siap…'];
     (function jalan(){
@@ -712,6 +713,7 @@ new IntersectionObserver(([e])=>e.target.classList.toggle('tampak',e.isIntersect
   }
   async function kirim(){
     const teks=$('tulis').value.trim();
+    if(teks.toLowerCase()==='#game'){$('tulis').value='';location.hash='game';return}
     if(!teks||!saya||!users[saya.uid]) return;
     const {D,db}=fb;
     try{await D.push(D.ref(db,jalur()),{uid:saya.uid,teks,waktu:D.serverTimestamp()});$('tulis').value='';$('ket').textContent=''}
@@ -1057,5 +1059,156 @@ canvas.warp{position:absolute!important;inset:0;width:100%;height:100%;pointer-e
 #obrolan.blok>#badan{display:none}
 #obrolan.blok::after{content:"⛔ Akun kamu diblokir admin dari Messenger";margin:auto;padding:24px;text-align:center;font-weight:800;color:#ff8aa5}
 </style>
+<style>
+#game{display:flex;flex-direction:column;align-items:center;gap:14px;z-index:6;text-align:center}
+#game[hidden]{display:none}
+.tabg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tabg .aktif{background:linear-gradient(90deg,var(--pink),#8b3fd1)}
+#arena{width:min(440px,100%,68vh);display:grid;gap:12px}
+.papan{display:grid;touch-action:none;border-radius:12px;overflow:hidden}
+.papan button{aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:0;line-height:1}
+.catur{grid-template-columns:repeat(8,1fr)}
+.catur button{font-size:min(9vw,40px,6vh);background:#e9d8c0}
+.catur button.gelap{background:#8a5a9e}
+.catur button.putih{color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}
+.catur button.hitam{color:#111}
+.catur button.pilih{background:#6fe3ff}
+.catur button.bisa{box-shadow:inset 0 0 0 4px #3ddc97}
+.ttt,.k2048{grid-template-columns:repeat(3,1fr);gap:8px;padding:8px;background:var(--line)}
+.k2048{grid-template-columns:repeat(4,1fr)}
+.ttt button,.k2048 div{aspect-ratio:1;border-radius:10px!important;background:var(--panel);display:grid;place-items:center;font-weight:900;font-size:min(13vw,56px)}
+.k2048 div{font-size:min(7vw,32px)}
+</style>
+<section id="game" class="layar" hidden>
+  <div class="tabg"><button id="gchat">Kembali ke chat</button><button id="gmenu">Menu</button></div>
+  <h2>🎮 Ruang Game</h2>
+  <div class="tabg" id="pilihg"><button data-g="catur">Catur</button><button data-g="dua">2048</button><button data-g="ttt">Tic-tac-toe</button></div>
+  <div class="tabg"><button id="gmode"></button><button id="gulang">Main ulang</button></div>
+  <div id="gstat" role="status"></div>
+  <div id="arena"></div>
+</section>
+<script>
+{
+  let jenis='catur', bot=true, timer, tombol=null;
+  const stat=t=>$('gstat').textContent=t;
+  const papan=k=>{const d=document.createElement('div');d.className='papan '+k;$('arena').replaceChildren(d);return d};
+  const kotak=(p,isi,aksi,tag='button')=>{const b=document.createElement(tag);b.textContent=isi;if(aksi)b.onclick=aksi;p.append(b);return b};
+
+  const game={
+    catur(){
+      if(!window.Chess){
+        stat('Memuat catur…');
+        const s=document.createElement('script');
+        s.src='https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js';
+        s.onload=()=>jenis==='catur'&&window.Chess&&mulai(); s.onerror=()=>stat('Gagal memuat catur. Cek internet.');
+        document.head.append(s); return;
+      }
+      const c=new Chess(), simbol={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'}, nilai={p:1,n:3,b:3,r:5,q:9,k:0};
+      let asal=null;
+      const skor=()=>c.board().flat().reduce((t,x)=>t+(x?nilai[x.type]*(x.color==='b'?1:-1):0),0);
+      const komputer=()=>{
+        let baik=-1e9, pilih=null;
+        for(const m of c.moves()){
+          c.move(m);
+          let s=1e9;
+          if(c.in_checkmate()) s=1e6;
+          else if(c.in_draw()) s=0;
+          else for(const b of c.moves()){c.move(b);s=Math.min(s,c.in_checkmate()?-1e6:skor());c.undo()}
+          c.undo(); s+=Math.random()*.5;
+          if(s>baik){baik=s;pilih=m}
+        }
+        c.move(pilih); gambar();
+      };
+      const gambar=()=>{
+        const p=papan('catur'), tuju=asal?c.moves({square:asal,verbose:true}).map(m=>m.to):[];
+        c.board().forEach((baris,r)=>baris.forEach((x,k)=>{
+          const sq='abcdefgh'[k]+(8-r);
+          const b=kotak(p,x?simbol[x.type]+'\uFE0E':'',()=>{
+            if(bot&&c.turn()==='b') return;
+            if(asal&&c.move({from:asal,to:sq,promotion:'q'})){
+              asal=null; gambar();
+              if(bot&&!c.game_over()) timer=setTimeout(komputer,300);
+              return;
+            }
+            asal=x&&x.color===c.turn()?sq:null; gambar();
+          });
+          b.setAttribute('aria-label',sq+(x?' '+(x.color==='w'?'putih ':'hitam ')+x.type:''));
+          b.className=[(r+k)%2?'gelap':'',x?(x.color==='w'?'putih':'hitam'):'',sq===asal?'pilih':'',tuju.includes(sq)?'bisa':''].join(' ');
+        }));
+        const giliran=c.turn()==='w'?'Putih':'Hitam';
+        stat(c.in_checkmate()?'Skakmat! '+(c.turn()==='w'?'Hitam':'Putih')+' menang.':c.in_draw()?'Seri.':'Giliran '+giliran+(c.in_check()?' (skak)':''));
+      };
+      gambar();
+    },
+    ttt(){
+      const s=Array(9).fill(''), garis=['012','345','678','036','147','258','048','246'];
+      let giliran='X';
+      const menang=()=>garis.map(g=>[...g]).find(([a,b,c])=>s[a]&&s[a]===s[b]&&s[a]===s[c]);
+      const jalan=i=>{s[i]=giliran;giliran=giliran==='X'?'O':'X';gambar()};
+      const komputer=()=>{
+        const kosong=s.map((v,i)=>v?-1:i).filter(i=>i>=0);
+        const cari=t=>kosong.find(i=>{s[i]=t;const m=menang();s[i]='';return m});
+        jalan(cari('O')??cari('X')??(s[4]?kosong[Math.random()*kosong.length|0]:4));
+      };
+      const gambar=()=>{
+        const p=papan('ttt'), m=menang();
+        s.forEach((v,i)=>kotak(p,v,()=>{
+          if(s[i]||menang()||(bot&&giliran==='O')) return;
+          jalan(i);
+          if(bot&&!menang()&&s.includes('')) timer=setTimeout(komputer,300);
+        }));
+        stat(m?s[m[0]]+' menang!':s.includes('')?'Giliran '+giliran:'Seri.');
+      };
+      gambar();
+    },
+    dua(){
+      let a=Array(16).fill(0), poin=0;
+      const baru=()=>{const k=a.map((v,i)=>v?-1:i).filter(i=>i>=0);if(k.length)a[k[Math.random()*k.length|0]]=Math.random()<.9?2:4};
+      const gambar=()=>{
+        const p=papan('k2048');
+        a.forEach(v=>{const d=kotak(p,v||'',null,'div');if(v)d.style.background=`hsl(${330-Math.log2(v)*28} 65% 45%)`});
+        const buntu=a.every((v,i)=>v&&(i%4===3||v!==a[i+1])&&v!==a[i+4]);
+        stat('Skor: '+poin+(a.includes(2048)?' · Kamu mencapai 2048!':'')+(buntu?' · Permainan selesai':''));
+        let x,y;
+        p.onpointerdown=e=>{x=e.clientX;y=e.clientY;p.setPointerCapture(e.pointerId)};
+        p.onpointerup=e=>{const dx=e.clientX-x,dy=e.clientY-y;if(Math.hypot(dx,dy)>25)tombol(Math.abs(dx)>Math.abs(dy)?(dx>0?'ArrowRight':'ArrowLeft'):(dy>0?'ArrowDown':'ArrowUp'))};
+      };
+      tombol=arah=>{
+        const sebelum=a.join();
+        for(let n=0;n<4;n++){
+          const id=[0,1,2,3].map(j=>({ArrowLeft:n*4+j,ArrowRight:n*4+3-j,ArrowUp:j*4+n,ArrowDown:(3-j)*4+n})[arah]);
+          const v=id.map(i=>a[i]).filter(Boolean), h=[];
+          for(let i=0;i<v.length;i++){
+            if(v[i]===v[i+1]){h.push(v[i]*2);poin+=v[i]*2;i++} else h.push(v[i]);
+          }
+          id.forEach((i,j)=>a[i]=h[j]||0);
+        }
+        if(a.join()!==sebelum){baru();gambar()}
+      };
+      baru(); baru(); gambar();
+    }
+  };
+  function mulai(){
+    clearTimeout(timer); tombol=null; $('arena').replaceChildren(); stat('');
+    $('gmode').hidden=jenis==='dua';
+    $('gmode').textContent=bot?'Lawan: Komputer':'Lawan: 2 pemain';
+    for(const b of $('pilihg').children) b.className=b.dataset.g===jenis?'aktif':'';
+    game[jenis]();
+  }
+  for(const b of $('pilihg').children) b.onclick=()=>{jenis=b.dataset.g;mulai()};
+  $('gulang').onclick=mulai;
+  $('gmode').onclick=()=>{bot=!bot;mulai()};
+  $('gchat').onclick=()=>{window.dariGame=true;location.hash='chat'};
+  $('gmenu').onclick=()=>location.hash='';
+  addEventListener('keydown',e=>{if(location.hash==='#game'&&tombol&&e.key.startsWith('Arrow')){e.preventDefault();tombol(e.key)}});
+  function bukaGame(){
+    const aktif=location.hash==='#game';
+    $('game').hidden=!aktif;
+    if(aktif){$('menu').hidden=true;mulai()} else {clearTimeout(timer);tombol=null}
+  }
+  addEventListener('hashchange',bukaGame);
+  bukaGame();
+}
+</script>
 </body>
 </html>
