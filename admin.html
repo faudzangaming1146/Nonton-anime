@@ -52,6 +52,10 @@ aside{position:sticky;top:20px}
       <input id="lnama" maxlength="40" placeholder="Nama, misalnya Grup WhatsApp" aria-label="Nama link">
       <input id="lurl" type="url" placeholder="https://..." aria-label="Alamat link">
       <div class="baris"><button id="lsimpan">Simpan</button><button id="lhapus">Hapus</button></div><div id="infol" aria-live="polite"></div></section>
+  <section class="kartu"><h2>⛔ Blokir permanen</h2>
+      <small>Data akun langsung dihapus dan tidak bisa dikembalikan.</small>
+      <button id="pmuat">Muat pengguna</button>
+      <div id="pdaftar" style="display:grid;gap:8px;max-height:260px;overflow:auto"></div><div id="pinfo" aria-live="polite"></div></section>
 </div>
   <aside class="kartu"><h2>🔔 Pemberitahuan</h2>
     <div id="notif" style="display:grid;gap:8px" aria-live="polite">Memuat…</div>
@@ -231,6 +235,46 @@ button:not([style]){background:linear-gradient(135deg,#ff6fae,#8b3fd1)}
     simpan({nama,url});
   };
   $('lhapus').onclick=()=>simpan(null);
+}
+</script>
+<script>
+{
+  const api=async(path,opsi)=>{const r=await fetch(FIREBASE.db+path+'.json?auth='+token,opsi);if(!r.ok) throw new Error(path);return r.json()};
+  const hapus=path=>api(path,{method:'DELETE'});
+  async function muat(){
+    const k=$('pdaftar'); k.textContent='Memuat…';
+    try{
+      const [users,blok]=await Promise.all([api('/users'),api('/banned')]);
+      k.textContent='';
+      for(const [uid,u] of Object.entries(users||{})){
+        const b=document.createElement('button'); b.textContent='Blokir permanen '+u.nama; b.style.background='#a3123a';
+        let yakin=false;
+        b.onclick=async()=>{
+          if(!yakin){yakin=true;b.textContent=`Yakin? Ketuk lagi untuk menghapus ${u.nama}`;return}
+          b.disabled=true;
+          try{await blokir(uid,u.nama);await muat();$('pinfo').textContent=u.nama+' diblokir permanen.'}
+          catch(e){b.disabled=false;$('pinfo').textContent='Gagal di '+e.message+'. Cek Rules, lalu coba lagi.'}
+        };
+        k.append(b);
+      }
+      for(const [uid,nama] of Object.entries(blok||{})){
+        if(typeof nama!=='string') continue;
+        const d=document.createElement('div'); d.textContent=`⛔ ${nama} (${uid.slice(0,6)}…) diblokir permanen`; k.append(d);
+        if(users?.[uid]){const b=document.createElement('button');b.textContent='Selesaikan penghapusan '+nama;b.onclick=()=>blokir(uid,nama,true).then(muat);k.append(b)}
+      }
+      if(!k.childNodes.length) k.textContent='Belum ada pengguna.';
+    }catch{k.textContent='Gagal memuat. Cek Rules atau masuk lagi.'}
+  }
+  async function blokir(uid,nama,sudah){
+    if(!sudah) await api('/banned/'+uid,{method:'PUT',body:JSON.stringify(nama)});
+    const chat=await api('/chat')||{};
+    const buang=Object.fromEntries(Object.entries(chat).filter(([,m])=>m.uid===uid).map(([id])=>[id,null]));
+    if(Object.keys(buang).length) await api('/chat',{method:'PATCH',body:JSON.stringify(buang)});
+    for(const ruang of Object.keys(await api('/dm')||{})) if(ruang.split('_').includes(uid)) await hapus('/dm/'+ruang);
+    await hapus('/foto/'+uid);
+    await hapus('/users/'+uid);
+  }
+  $('pmuat').onclick=muat;
 }
 </script>
 </body>
